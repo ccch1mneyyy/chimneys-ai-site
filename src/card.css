@@ -5,7 +5,7 @@
    Everything on a side is sized in that side's own width (cqw), so it is the same card at any size. */
 @font-face {
   font-family: 'Han Web';
-  src: url('/fonts/zhuque-fangsong.woff2?v=4fb70ff8') format('woff2');
+  src: url('/fonts/zhuque-fangsong.woff2?v=2ed42285') format('woff2');
   font-weight: 300 700;
   font-display: swap;
 }
@@ -200,6 +200,26 @@ figure {
 .face--back {
   transform: rotateY(180deg) translateZ(calc(var(--thick) / 2));
 }
+/* Only the two sides of the card take the pointer. The boxes round them are planes of their own
+   in the same space, and wherever the card leans back through one of those planes the plane
+   would be found first: a click low on a card that is leaning toward the pointer landed on
+   nothing. */
+.tilt,
+.float,
+.card,
+.core {
+  pointer-events: none;
+}
+.face {
+  pointer-events: auto;
+}
+/* The side turned away takes no clicks. It cannot be seen, but a browser drawing with the graphics
+   card still finds it under the pointer, and the links on the side that is showing could not be
+   reached through it. */
+.card:not(.is-back) .face--back,
+.card.is-back .face--front {
+  pointer-events: none;
+}
 /* The thickness: sheets of the card's core between its two faces, close enough together to read as
    one edge, and painted the colour of the dusk, as the edges of good cards are. */
 .core {
@@ -372,84 +392,116 @@ figure {
 }
 
 /* ── back ──
-   Not a table of addresses but a second side with something to say: the motto set large, the
-   line of verse down the right edge as Chinese is set, and under a rule the places to find me,
-   each a link, with the code beside them. */
+   A second side with something to say and everything needed on it: down the left, the motto,
+   a sentence about me, the two things I make, and the places to find me, each address a link;
+   down the right edge the line of verse, set as Chinese is set, and the code to scan. */
 .face--back {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-rows: auto 1fr auto;
-  column-gap: 6cqw;
-  padding: 5cqw 7cqw 4.8cqw;
+  column-gap: 5.4cqw;
+  padding: 4.6cqw 6.6cqw 4.4cqw;
+}
+.back-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.back-rail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.back-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 2.6cqw;
 }
 .mark {
-  grid-area: 1 / 1;
-  width: 4.2cqw;
+  flex: none;
+  width: 4cqw;
   height: auto;
+  margin-bottom: 0.5cqw;
   fill: url(#foil);
   overflow: visible;
 }
 .creed {
-  grid-area: 2 / 1;
-  align-self: center;
-  padding-bottom: 1cqw;
+  display: flex;
+  align-items: baseline;
+  gap: 1.8cqw;
 }
 .creed__la {
-  font-size: 6.1cqw;
+  font-size: 4.5cqw;
   font-style: italic;
   line-height: 1;
   letter-spacing: -0.012em;
   text-shadow: var(--press);
 }
 .creed__zh {
-  margin-top: 1.7cqw;
-  font-size: 1.95cqw;
-  letter-spacing: 0.34em;
+  font-size: 1.8cqw;
+  letter-spacing: 0.26em;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.about {
+  margin-top: 2.1cqw;
+  font-size: 1.72cqw;
+  line-height: 1.75;
+  letter-spacing: 0.08em;
   color: var(--sub);
 }
-/* the verse, set downward, its two lines read right to left; who wrote it, small, at the foot */
-.verse {
-  grid-area: 1 / 2 / 3 / 3;
-  justify-self: end;
-  writing-mode: vertical-rl;
-  white-space: nowrap;
-  line-height: 1.75;
-  padding-top: 0.4cqw;
-  font-size: 2.05cqw;
-  letter-spacing: 0.42em;
-  color: var(--ink);
+/* a small heading that runs out into a rule */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  margin-bottom: 1.5cqw;
+  font-size: 1.02cqw;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.works {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 4.4cqw;
+}
+.works h2 {
+  margin: 0;
+  font-size: 2.9cqw;
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.1;
   text-shadow: var(--press);
 }
-.verse span {
-  display: block;
+.works p {
+  margin-top: 0.9cqw;
+  font-size: 1.56cqw;
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+  color: var(--sub);
 }
-.verse span:nth-child(2) {
-  padding-top: 2.6cqw;
-}
-.verse cite {
-  display: block;
-  text-align: end;
-  margin-right: 0.9cqw;
-  line-height: 1.4;
-  font-style: normal;
-  font-size: 1.12cqw;
-  letter-spacing: 0.3em;
-  color: var(--muted);
-  text-shadow: none;
+.works a {
+  display: inline-block;
+  margin-top: 0.9cqw;
+  font-size: 1.56cqw;
+  font-style: italic;
 }
 .ways {
-  grid-area: 3 / 1;
-  align-self: end;
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: start;
-  gap: 1.7cqw 6cqw;
-  padding-top: 2.3cqw;
-  border-top: 1px solid var(--line);
+  grid-template-columns: 1fr 1fr;
+  gap: 1.45cqw 4.4cqw;
 }
 .ways dt {
-  margin-bottom: 0.45cqw;
-  font-size: 1.02cqw;
+  margin-bottom: 0.3cqw;
+  font-size: 0.96cqw;
   letter-spacing: 0.32em;
   text-transform: uppercase;
   color: var(--muted);
@@ -460,12 +512,12 @@ figure {
   text-shadow: var(--press);
 }
 /* the Latin face draws its 1 like a small capital I, which is no good in an address */
-.ways .n {
+.face--back .n {
   font-family: 'Times New Roman', 'Han Web', serif;
   font-size: 1.06em;
 }
 /* an address is a link: a rule draws itself under it and an arrow steps out when the pointer comes */
-.ways a {
+.face--back a {
   cursor: pointer;
   background-image: linear-gradient(var(--dusk), var(--dusk));
   background-size: 0 1px;
@@ -475,11 +527,11 @@ figure {
     color 0.3s,
     background-size 0.5s var(--ease-out);
 }
-.ways a svg {
+.face--back a svg {
   display: inline-block;
-  margin-left: 0.55cqw;
-  width: 0.95cqw;
-  height: 0.95cqw;
+  margin-left: 0.5cqw;
+  width: 0.9cqw;
+  height: 0.9cqw;
   fill: none;
   stroke: var(--muted);
   stroke-width: 1.3;
@@ -491,19 +543,45 @@ figure {
     stroke 0.3s,
     opacity 0.3s;
 }
-.ways a:hover {
+.face--back a:hover {
   color: var(--dusk);
   background-size: 100% 1px;
 }
-.ways a:hover svg {
+.face--back a:hover svg {
   stroke: var(--dusk);
   opacity: 1;
   transform: translate(0.22cqw, -0.22cqw);
 }
+/* the verse, set downward, its two lines read right to left; who wrote it, small, beside them */
+.verse {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  line-height: 1.7;
+  padding-top: 0.3cqw;
+  font-size: 1.95cqw;
+  letter-spacing: 0.4em;
+  color: var(--ink);
+  text-shadow: var(--press);
+}
+.verse span {
+  display: block;
+}
+.verse span:nth-child(2) {
+  padding-top: 2.4cqw;
+}
+.verse cite {
+  display: block;
+  text-align: end;
+  margin-right: 0.7cqw;
+  line-height: 1.4;
+  font-style: normal;
+  font-size: 1.05cqw;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+  text-shadow: none;
+}
 .qr {
-  grid-area: 3 / 2;
-  align-self: end;
-  width: 12.4cqw;
+  width: 11.6cqw;
 }
 .qr svg {
   display: block;
@@ -512,9 +590,9 @@ figure {
   fill: var(--ink);
 }
 .qr figcaption {
-  margin-top: 0.9cqw;
+  margin-top: 0.8cqw;
   text-align: center;
-  font-size: 1.22cqw;
+  font-size: 1.16cqw;
   font-style: italic;
   color: var(--muted);
 }
