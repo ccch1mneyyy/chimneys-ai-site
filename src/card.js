@@ -60,6 +60,20 @@ for (const svg of document.querySelectorAll('[data-mark]')) {
   }
 }
 
+// How many stars each has: the figure in the markup is what was true when the card was made; the
+// page asks for today's (functions/api/stars.js) and, if it gets an answer, shows that instead.
+if (!still) {
+  fetch('/api/stars', { signal: AbortSignal.timeout(5000) })
+    .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : null))
+    .then((data) => {
+      for (const el of document.querySelectorAll('[data-star]')) {
+        const n = data?.[el.dataset.star];
+        if (Number.isInteger(n)) el.textContent = n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+      }
+    })
+    .catch(() => {});
+}
+
 const canvas = document.getElementById('card-paint');
 const card = document.getElementById('card');
 let painter = null;

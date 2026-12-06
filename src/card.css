@@ -392,64 +392,131 @@ figure {
 }
 
 /* ── back ──
-   Plain: the mark, a list of where things are (each address a link), the code to scan, and at the
-   foot the motto and the line of verse. Nothing on it is a sentence about me. */
+   Two columns. At the left the mark, in foil, and under it the code to scan; at the right what I
+   have made and where the rest of me is, each with its address (a link) set to the right-hand
+   edge. At the foot the motto and the line of verse. Nothing on it is a sentence about me. */
 .face--back {
   padding: 4.6cqw 7cqw 4.4cqw;
-}
-.back__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.label {
-  font-size: 1.1cqw;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.mark {
-  width: 4cqw;
-  height: auto;
-  fill: url(#foil);
-  overflow: visible;
 }
 .back {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr 15.5cqw;
-  align-items: center;
-  gap: 8cqw;
-}
-.ways > div {
-  display: grid;
   grid-template-columns: 17cqw 1fr;
+  align-content: center;
+  gap: 11cqw;
+  padding-bottom: 0.6cqw;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.mark {
+  width: 9.6cqw;
+  height: auto;
+  margin: -0.4cqw 0 0 -0.5cqw;
+  fill: url(#foil);
+  overflow: visible;
+}
+.qr {
+  width: 11.6cqw;
+}
+.qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--ink);
+}
+.qr figcaption {
+  margin-top: 0.9cqw;
+  font-size: 1.2cqw;
+  font-style: italic;
+  color: var(--muted);
+}
+.index section + section {
+  margin-top: 3.9cqw;
+}
+/* the name of a group, and a rule running from it to the edge */
+.index h2 {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  font-size: 1cqw;
+  font-weight: 400;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--dusk);
+}
+.index h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
   align-items: baseline;
-  padding: 1.3cqw 0;
+  padding: 1.5cqw 0;
   border-bottom: 1px solid var(--line);
 }
-.ways > div:first-child {
-  border-top: 1px solid var(--line);
-}
-.ways dt {
-  font-size: 1.06cqw;
+.row > b {
+  font-size: 1.04cqw;
+  font-weight: 400;
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--muted);
 }
-.ways dd {
-  font-size: 1.86cqw;
-  letter-spacing: 0.02em;
+/* the two things I have made are set larger, each with a line under it saying what it is */
+.row--work {
+  padding: 2.1cqw 0 1.9cqw;
+}
+.row--work b {
+  display: block;
+  font-size: 2.7cqw;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.005em;
   text-shadow: var(--press);
 }
+.row--work p {
+  display: flex;
+  align-items: center;
+  margin-top: 0.85cqw;
+  font-size: 1.2cqw;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.row--work p i {
+  margin: 0 0.7em;
+  font-style: normal;
+  color: var(--dusk);
+}
+.row--work .star {
+  width: 1.05cqw;
+  height: 1.05cqw;
+  margin: 0 0.4cqw 0.1cqw 0.7cqw;
+  fill: var(--dusk);
+}
+.row--work em {
+  font-size: 1.36cqw;
+  letter-spacing: 0.04em;
+  color: var(--sub);
+  font-variant-numeric: lining-nums tabular-nums;
+}
 /* the Latin face draws its 1 like a small capital I, which is no good in an address */
-.ways .n {
+.row .n {
   font-family: 'Times New Roman', 'Han Web', serif;
   font-size: 1.06em;
 }
-/* an address is a link: when the pointer comes a rule draws itself under it and an arrow steps out */
-.ways a {
+/* An address is a link: when the pointer comes a rule draws itself under it and an arrow steps
+   out. (The arrow hangs outside the line, so that the addresses all end on the same edge.) */
+.row a {
+  position: relative;
+  font-size: 1.8cqw;
+  letter-spacing: 0.02em;
+  text-shadow: var(--press);
   cursor: pointer;
   background-image: linear-gradient(var(--dusk), var(--dusk));
   background-size: 0 1px;
@@ -459,9 +526,17 @@ figure {
     color 0.3s,
     background-size 0.5s var(--ease-out);
 }
-.ways a svg {
-  display: inline-block;
-  margin-left: 0.55cqw;
+/* a little more to aim at than the letters themselves */
+.row a::before {
+  content: '';
+  position: absolute;
+  inset: -0.9cqw -2.4cqw -0.9cqw -1.2cqw;
+}
+.row a svg {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin: -0.42cqw 0 0 0.5cqw;
   width: 0.95cqw;
   height: 0.95cqw;
   fill: none;
@@ -475,26 +550,13 @@ figure {
     transform 0.5s var(--ease-out),
     opacity 0.3s;
 }
-.ways a:hover {
+.row a:hover {
   color: var(--dusk);
   background-size: 100% 1px;
 }
-.ways a:hover svg {
+.row a:hover svg {
   opacity: 1;
   transform: none;
-}
-.qr svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  fill: var(--ink);
-}
-.qr figcaption {
-  margin-top: 1cqw;
-  text-align: center;
-  font-size: 1.24cqw;
-  font-style: italic;
-  color: var(--muted);
 }
 .foot {
   display: flex;
