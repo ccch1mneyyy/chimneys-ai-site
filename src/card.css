@@ -1,11 +1,11 @@
 /* The card at /card/. Two sides, 90 × 54 in proportion; paper, ink, and one quiet colour taken
    from the dusk in the picture.
-   Front: the portrait painted in oils, straight on the paper, and under it who it is, signed at
+   Front: the portrait painted in oils, in a plate mark, and under it who it is, signed at
    the right the way a print or a letter is. Back: where to find me, and a code to scan.
    Everything on a side is sized in that side's own width (cqw), so it is the same card at any size. */
 @font-face {
   font-family: 'Han Web';
-  src: url('/fonts/zhuque-fangsong.woff2?v=3b5518f2') format('woff2');
+  src: url('/fonts/zhuque-fangsong.woff2?v=4fb70ff8') format('woff2');
   font-weight: 300 700;
   font-display: swap;
 }
@@ -270,24 +270,33 @@ figure {
   justify-content: center;
   padding-top: 0.6cqw;
 }
-/* The picture lies straight on the paper, with no mount and no frame round it: only the
-   faintest line where paint meets paper, so that its pale sky still has an edge. */
+/* The picture is neither framed nor left bare. It sits in a plate mark, the shallow rectangle a
+   press leaves in the paper round a print: the sheet is pressed down a little inside it, so its
+   upper and left edges fall into shadow and its lower and right edges catch the light. */
 .frame {
   position: relative;
+  padding: 1.25cqw;
+  border-radius: 0.35cqw;
+  background: rgb(122 104 92 / 0.045);
+  box-shadow:
+    inset 0.1cqw 0.12cqw 0.22cqw rgb(70 56 48 / 0.2),
+    inset -0.08cqw -0.1cqw 0.16cqw rgb(255 255 255 / 0.95),
+    0 0 0 1px rgb(70 56 48 / 0.035);
 }
 .frame canvas {
   display: block;
   width: 100%;
   aspect-ratio: 2400 / 1021;
-  border-radius: 0.15cqw;
+  border-radius: 0.12cqw;
 }
+/* where paint meets paper, the thinnest of lines */
 .frame::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 1.25cqw;
   pointer-events: none;
-  border-radius: 0.15cqw;
-  box-shadow: inset 0 0 0 1px rgb(40 30 36 / 0.1);
+  border-radius: 0.12cqw;
+  box-shadow: inset 0 0 0 1px rgb(40 30 36 / 0.12);
 }
 /* the line under the picture: small capitals at the left, what it shows at the right */
 .plate figcaption {
@@ -295,6 +304,7 @@ figure {
   justify-content: space-between;
   align-items: baseline;
   margin-top: 1.05cqw;
+  padding: 0 0.2cqw;
   font-size: 1.24cqw;
   color: var(--muted);
 }
@@ -315,12 +325,13 @@ figure {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  margin-top: 2.5cqw;
+  margin-top: 2.1cqw;
+  padding: 0 0.2cqw;
 }
 .name {
   margin-left: -0.35cqw;
   text-shadow: var(--press);
-  font-size: 6.5cqw;
+  font-size: 6.2cqw;
   font-weight: 400;
   font-style: italic;
   line-height: 1;
@@ -360,62 +371,102 @@ figure {
   overflow: visible;
 }
 
-/* ── back ── */
+/* ── back ──
+   Not a table of addresses but a second side with something to say: the motto set large, the
+   line of verse down the right edge as Chinese is set, and under a rule the places to find me,
+   each a link, with the code beside them. */
 .face--back {
-  padding: 5cqw 7cqw 4.6cqw;
-}
-.back__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.label {
-  font-size: 1.16cqw;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--muted);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto;
+  column-gap: 6cqw;
+  padding: 5cqw 7cqw 4.8cqw;
 }
 .mark {
+  grid-area: 1 / 1;
   width: 4.2cqw;
   height: auto;
   fill: url(#foil);
   overflow: visible;
 }
-.back {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr 17cqw;
-  align-items: center;
-  gap: 8.5cqw;
+.creed {
+  grid-area: 2 / 1;
+  align-self: center;
+  padding-bottom: 1cqw;
 }
-.ways > div {
-  display: grid;
-  grid-template-columns: 17cqw 1fr;
-  align-items: baseline;
-  padding: 1.55cqw 0;
-  border-bottom: 1px solid var(--line);
+.creed__la {
+  font-size: 6.1cqw;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.012em;
+  text-shadow: var(--press);
 }
-.ways > div:first-child {
+.creed__zh {
+  margin-top: 1.7cqw;
+  font-size: 1.95cqw;
+  letter-spacing: 0.34em;
+  color: var(--sub);
+}
+/* the verse, set downward, its two lines read right to left; who wrote it, small, at the foot */
+.verse {
+  grid-area: 1 / 2 / 3 / 3;
+  justify-self: end;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  line-height: 1.75;
+  padding-top: 0.4cqw;
+  font-size: 2.05cqw;
+  letter-spacing: 0.42em;
+  color: var(--ink);
+  text-shadow: var(--press);
+}
+.verse span {
+  display: block;
+}
+.verse span:nth-child(2) {
+  padding-top: 2.6cqw;
+}
+.verse cite {
+  display: block;
+  text-align: end;
+  margin-right: 0.9cqw;
+  line-height: 1.4;
+  font-style: normal;
+  font-size: 1.12cqw;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+  text-shadow: none;
+}
+.ways {
+  grid-area: 3 / 1;
+  align-self: end;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 1.7cqw 6cqw;
+  padding-top: 2.3cqw;
   border-top: 1px solid var(--line);
 }
 .ways dt {
-  font-size: 1.12cqw;
-  letter-spacing: 0.3em;
+  margin-bottom: 0.45cqw;
+  font-size: 1.02cqw;
+  letter-spacing: 0.32em;
   text-transform: uppercase;
   color: var(--muted);
 }
 .ways dd {
-  text-shadow: var(--press);
-  font-size: 2cqw;
+  font-size: 1.82cqw;
   letter-spacing: 0.02em;
+  text-shadow: var(--press);
 }
 /* the Latin face draws its 1 like a small capital I, which is no good in an address */
 .ways .n {
   font-family: 'Times New Roman', 'Han Web', serif;
   font-size: 1.06em;
 }
+/* an address is a link: a rule draws itself under it and an arrow steps out when the pointer comes */
 .ways a {
+  cursor: pointer;
   background-image: linear-gradient(var(--dusk), var(--dusk));
   background-size: 0 1px;
   background-position: 0 100%;
@@ -424,9 +475,35 @@ figure {
     color 0.3s,
     background-size 0.5s var(--ease-out);
 }
+.ways a svg {
+  display: inline-block;
+  margin-left: 0.55cqw;
+  width: 0.95cqw;
+  height: 0.95cqw;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+  transition:
+    transform 0.5s var(--ease-out),
+    stroke 0.3s,
+    opacity 0.3s;
+}
 .ways a:hover {
   color: var(--dusk);
   background-size: 100% 1px;
+}
+.ways a:hover svg {
+  stroke: var(--dusk);
+  opacity: 1;
+  transform: translate(0.22cqw, -0.22cqw);
+}
+.qr {
+  grid-area: 3 / 2;
+  align-self: end;
+  width: 12.4cqw;
 }
 .qr svg {
   display: block;
@@ -435,30 +512,11 @@ figure {
   fill: var(--ink);
 }
 .qr figcaption {
-  margin-top: 1.1cqw;
+  margin-top: 0.9cqw;
   text-align: center;
-  font-size: 1.3cqw;
+  font-size: 1.22cqw;
   font-style: italic;
   color: var(--muted);
-}
-.foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 1.56cqw;
-  color: var(--sub);
-}
-.motto em {
-  font-size: 1.9cqw;
-  color: var(--ink);
-}
-.motto b {
-  margin-left: 1.4cqw;
-  font-weight: 400;
-  letter-spacing: 0.12em;
-}
-.quote {
-  letter-spacing: 0.16em;
 }
 
 /* ── under the card ── */
