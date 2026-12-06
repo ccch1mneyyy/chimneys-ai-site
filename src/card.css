@@ -87,6 +87,27 @@ figure {
   animation: rise 1.1s var(--ease-out) both;
 }
 
+/* On a phone held upright the card is turned a quarter clockwise and made as large as the screen
+   allows: its long side down the screen. The box is given the turned card's footprint by margins
+   (a turned box still takes up its unturned room). */
+@media (max-width: 640px) and (orientation: portrait) {
+  .stage {
+    overflow: hidden;
+    padding: 14px 14px 16px;
+    gap: 12px;
+  }
+  .tilt {
+    --w: min(100svh - 118px, (100vw - 28px) * 5 / 3);
+    width: var(--w);
+    rotate: 90deg;
+    margin: calc(var(--w) * 0.2) calc(var(--w) * -0.2);
+  }
+  .bar {
+    gap: 2px 18px;
+    font-size: 13px;
+  }
+}
+
 /* the card is never quite still: it drifts a little until the pointer takes hold of it */
 .float {
   transform-style: preserve-3d;
