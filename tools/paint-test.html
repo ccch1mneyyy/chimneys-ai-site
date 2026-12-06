@@ -14,11 +14,30 @@
       import { createPainter } from '/src/impression.js';
       const q = new URLSearchParams(location.search);
       if (q.get('bg')) document.body.style.background = `#${q.get('bg')}`;
+      // how the page keeps up while the picture is painted: frames seen, and the gaps between them
+      const gaps = [];
+      let before = performance.now();
+      let counting = true;
+      const tick = (now) => {
+        gaps.push(now - before);
+        before = now;
+        if (counting) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
       const t0 = performance.now();
       const painter = await createPainter(document.getElementById('c'), q.get('src') ?? '/photo/dusk-480.webp', { width: +(q.get('w') ?? 1600) });
       if (q.get('still')) await painter.finish();
       else await painter.play({ seconds: +(q.get('s') ?? 5.4) });
-      console.log('painted in', Math.round(performance.now() - t0), 'ms');
+      counting = false;
+      const sorted = gaps.slice(2).sort((a, b) => a - b);
+      window.__stats = {
+        ms: Math.round(performance.now() - t0),
+        frames: sorted.length,
+        median: Math.round(sorted[Math.floor(sorted.length / 2)] ?? 0),
+        p95: Math.round(sorted[Math.floor(sorted.length * 0.95)] ?? 0),
+        worst: Math.round(sorted[sorted.length - 1] ?? 0),
+      };
+      console.log('painted', JSON.stringify(window.__stats));
       window.__ready = true;
     </script>
   </body>

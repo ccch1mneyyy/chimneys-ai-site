@@ -40,17 +40,17 @@ const BRUSHES = [
   { r: 20, cap: 240, tol: 0, steps: [2, 4], time: 0.15, soft: 0, bend: 0.18 },
   { r: 10.5, cap: 760, tol: 9, steps: [2, 5], time: 0.14, soft: 1, bend: 0.28 },
   { r: 5.8, cap: 1700, tol: 12, steps: [2, 6], time: 0.14, soft: 2, bend: 0.42 },
-  { r: 3.3, cap: 3000, tol: 16, steps: [3, 8], time: 0.15, bend: 0.62 },
-  { r: 1.9, cap: 4600, tol: 15, steps: [3, 9], time: 0.16, bend: 0.7 },
-  { r: 1.15, cap: 4600, tol: 17, steps: [2, 9], time: 0.14, bend: 0.7 },
-  { r: 0.72, cap: 3000, tol: 20, steps: [2, 8], time: 0.12, bend: 0.7 },
+  { r: 3.3, cap: 2400, tol: 16, steps: [3, 8], time: 0.15, bend: 0.62 },
+  { r: 1.9, cap: 3400, tol: 15, steps: [3, 9], time: 0.16, bend: 0.7 },
+  { r: 1.15, cap: 3200, tol: 17, steps: [2, 9], time: 0.14, bend: 0.7 },
+  { r: 0.72, cap: 2000, tol: 20, steps: [2, 8], time: 0.12, bend: 0.7 },
 ];
 const SOFT = [0.1, 0.25, 0.5]; // how large the wash's sheets are kept
 
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FRAG = `precision mediump float;
 varying vec2 v;
-uniform sampler2D uC, uH;
+uniform sampler2D uW, uC, uH;
 uniform vec2 uPx, uRes;
 uniform float uFade;
 // how thick the paint lies here, with the weave of the canvas showing through under it
@@ -59,7 +59,9 @@ float height(vec2 q){
   return texture2D(uH, q).r + 0.003 * sin(w.x) * sin(w.y);
 }
 void main(){
+  // the wash (kept small, so it comes up soft) with the crisp strokes laid over it
   vec4 c = texture2D(uC, v);
+  vec3 col = c.rgb + texture2D(uW, v).rgb * (1. - c.a);
   float hx = height(v + vec2(uPx.x, 0.)) - height(v - vec2(uPx.x, 0.));
   float hy = height(v + vec2(0., uPx.y)) - height(v - vec2(0., uPx.y));
   vec3 n = normalize(vec3(-hx * 1.15, -hy * 1.15, 1.));
@@ -67,7 +69,7 @@ void main(){
   vec3 h = normalize(l + vec3(0., 0., 1.));
   float shade = clamp(1. + (dot(n, l) - l.z) * 0.72, 0.6, 1.45);
   float shine = max(0., pow(max(dot(n, h), 0.), 42.) - pow(h.z, 42.)) * 0.24;
-  gl_FragColor = vec4(c.rgb * shade + vec3(1., 0.97, 0.92) * shine * c.a, c.a) * uFade;
+  gl_FragColor = vec4(col * shade + vec3(1., 0.97, 0.92) * shine * c.a, 1.) * uFade;
 }`;
 
 /**
@@ -96,12 +98,14 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
     x.lineJoin = 'round';
     return { c, x };
   };
-  // the wash, the crisp strokes over it, the two put together (what is shown), and the paint's thickness
+  // the wash on its small sheets and gathered at half size over the toned canvas; the crisp strokes;
+  // the paint's thickness. The shader puts them together, so no full-size picture is ever redrawn here.
   const wash = SOFT.map((k) => sheet(Math.ceil(W * k), Math.ceil(H * k), k));
   const half = sheet(Math.ceil(W / 2), Math.ceil(H / 2), 0.5);
   const crisp = sheet(W, H, 1);
-  const colour = sheet(W, H, 1);
   const relief = sheet(Math.ceil(W / 2), Math.ceil(H / 2), 0.5);
+  // which of them have changed since they were last sent to the shader
+  const stale = { wash: true, crisp: true, relief: true };
 
   // ── what is shown: colour and relief through the lighting shader, or the colour alone ──
   let gl = null;
@@ -110,6 +114,7 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
     gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false });
   } catch {}
   let uFade = null;
+  let texW = null;
   let texC = null;
   let texH = null;
   if (gl) {
@@ -141,27 +146,37 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
     };
     texC = tex(0);
     texH = tex(1);
+    texW = tex(2);
     gl.uniform1i(gl.getUniformLocation(prog, 'uC'), 0);
     gl.uniform1i(gl.getUniformLocation(prog, 'uH'), 1);
+    gl.uniform1i(gl.getUniformLocation(prog, 'uW'), 2);
     gl.uniform2f(gl.getUniformLocation(prog, 'uPx'), 1 / relief.c.width, 1 / relief.c.height);
     gl.uniform2f(gl.getUniformLocation(prog, 'uRes'), W, H);
     uFade = gl.getUniformLocation(prog, 'uFade');
     gl.viewport(0, 0, W, H);
   } else flat = canvas.getContext('2d');
 
+  // Only what has changed is sent again: the wash stops changing a third of the way in, and from
+  // then on a frame costs the crisp sheet and the relief, nothing more.
+  const send = (unit, t, c) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  };
   const show = (fade) => {
     if (!gl) {
       flat.clearRect(0, 0, W, H);
       flat.globalAlpha = fade;
-      flat.drawImage(colour.c, 0, 0);
+      flat.imageSmoothingEnabled = true;
+      flat.drawImage(half.c, 0, 0, W, H);
+      flat.drawImage(crisp.c, 0, 0);
+      stale.wash = stale.crisp = stale.relief = false;
       return;
     }
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texC);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, colour.c);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, texH);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, relief.c);
+    if (stale.wash) send(2, texW, half.c);
+    if (stale.crisp) send(0, texC, crisp.c);
+    if (stale.relief) send(1, texH, relief.c);
+    stale.wash = stale.crisp = stale.relief = false;
     gl.uniform1f(uFade, fade);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -318,18 +333,6 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
 
   // ── putting a stroke down ──
   const shade = (rgb, k, a) => `rgba(${Math.round(Math.max(0, Math.min(255, rgb[0] * k)))},${Math.round(Math.max(0, Math.min(255, rgb[1] * k)))},${Math.round(Math.max(0, Math.min(255, rgb[2] * k)))},${a})`;
-  // a smooth line through points, moved sideways by `d` along each point's normal
-  const trace = (c, P, N, a, b, d) => {
-    c.beginPath();
-    c.moveTo(P[a][0] + N[a][0] * d, P[a][1] + N[a][1] * d);
-    for (let i = a + 1; i < b; i++) {
-      const mx = (P[i][0] + N[i][0] * d + P[i + 1][0] + N[i + 1][0] * d) / 2;
-      const my = (P[i][1] + N[i][1] * d + P[i + 1][1] + N[i + 1][1] * d) / 2;
-      c.quadraticCurveTo(P[i][0] + N[i][0] * d, P[i][1] + N[i][1] * d, mx, my);
-    }
-    c.lineTo(P[b][0] + N[b][0] * d, P[b][1] + N[b][1] * d);
-    c.stroke();
-  };
   // A stroke of the wash: the colour and nothing else, on its small sheet. `alpha` is how much of
   // it goes down this time; it is laid a little at a time, so it comes up rather than lands.
   const tint = (S, alpha) => {
@@ -341,8 +344,19 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
     for (let i = 1; i < S.pts.length; i++) c.lineTo(S.pts[i][0] * K, S.pts[i][1] * K);
     c.stroke();
   };
-  // A crisp stroke. `alpha` as above; the thickness is only recorded once the stroke is all there (`set`).
-  const lay = (S, alpha = 1, set = true) => {
+  // A crisp stroke: a body, and a row of bristles over it.
+  //
+  // This is where the time goes, so it is kept lean. Paths are straight from point to point (the
+  // points are already close together); small strokes get two bristles, the smallest none; and
+  // only the two larger crisp brushes leave furrows in the relief, since a furrow thinner than the
+  // relief's own pixels would not show.
+  const run = (c, P, N, a, b, d) => {
+    c.beginPath();
+    c.moveTo(P[a][0] + N[a][0] * d, P[a][1] + N[a][1] * d);
+    for (let i = a + 1; i <= b; i++) c.lineTo(P[i][0] + N[i][0] * d, P[i][1] + N[i][1] * d);
+    c.stroke();
+  };
+  const lay = (S) => {
     const rnd = mulberry(S.seed);
     const R = S.r * K;
     // the path at the canvas's size, with a point between every two so that bristles can start and stop along it
@@ -361,50 +375,40 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
     });
     const c = crisp.x;
     const h = relief.x;
-    c.globalAlpha = alpha;
-    // the body of the stroke: the colour laid in, and the relief under it levelled
+    stale.crisp = stale.relief = true;
+    // the body: the colour laid in, and the relief under it levelled
     // (a little short at both ends: the bristles run on past it and make the ragged ends)
     const tiny = R < 1.6;
     const [b0, b1] = !tiny && last >= 4 ? [1, last - 1] : [0, last];
-    c.lineCap = h.lineCap = 'round';
     c.strokeStyle = shade(S.rgb, 1, 0.88);
     c.lineWidth = R * 2;
-    trace(c, P, N, b0, b1, 0);
-    if (set) {
-      h.strokeStyle = 'rgb(104,104,104)';
-      h.lineWidth = R * 2;
-      trace(h, P, N, b0, b1, 0);
-    }
-    c.lineCap = h.lineCap = 'round';
-    if (tiny) return void (c.globalAlpha = 1);
-    // the bristles
-    const n = R < 3.2 ? 2 : Math.max(3, Math.min(20, Math.round(R * 0.46)));
+    run(c, P, N, b0, b1, 0);
+    h.strokeStyle = 'rgb(104,104,104)';
+    h.lineWidth = R * 2;
+    run(h, P, N, b0, b1, 0);
+    if (tiny) return;
+    const furrows = S.brush <= 4;
+    const n = R < 4.2 ? 2 : Math.max(3, Math.min(14, Math.round(R * 0.42)));
     const each = (R * 2) / n;
     for (let j = 0; j < n; j++) {
       const across = (j + 0.5) / n - 0.5; // −½ … ½
-      // every random number is drawn whether or not it is used, so that a stroke laid in several
-      // goes is the same stroke each time
-      const dry = rnd() < 0.09;
+      if (n > 3 && rnd() < 0.09) continue; // one that ran dry
       // bristles near the edge come down later and lift sooner, which rounds and frays the ends
       const fray = 0.1 + Math.abs(across) * 0.5;
       const a = Math.min(last - 1, Math.floor(rnd() * fray * last));
       const b = Math.max(a + 1, last - Math.floor(rnd() * fray * last));
       const d = across * R * 1.86 + (rnd() - 0.5) * each * 0.5;
-      const mix = 1 + (rnd() - 0.5) * 0.2;
-      const wide = each * (0.9 + rnd() * 0.7);
-      const g = Math.round(96 + rnd() * (S.brush === 3 ? 28 : 58) + (j === 0 || j === n - 1 ? (S.brush === 3 ? 6 : 14) : 0)); // the first crisp brush lies thin
-      const ridge = each * (0.7 + rnd() * 0.5);
-      if (n > 3 && dry) continue; // one that ran dry
-      c.strokeStyle = shade(S.rgb, mix, 0.7);
-      c.lineWidth = wide;
-      trace(c, P, N, a, b, d);
-      if (!set) continue;
+      c.strokeStyle = shade(S.rgb, 1 + (rnd() - 0.5) * 0.2, 0.7);
+      c.lineWidth = each * (0.9 + rnd() * 0.7);
+      run(c, P, N, a, b, d);
+      if (!furrows) continue;
       // thickness: bristles leave furrows and ridges, and paint piles up along a stroke's edges
+      // (the first crisp brush lies thin)
+      const g = Math.round(96 + rnd() * (S.brush === 3 ? 28 : 58) + (j === 0 || j === n - 1 ? (S.brush === 3 ? 6 : 14) : 0));
       h.strokeStyle = `rgba(${g},${g},${g},0.9)`;
-      h.lineWidth = ridge;
-      trace(h, P, N, a, b, d);
+      h.lineWidth = each * (0.7 + rnd() * 0.5);
+      run(h, P, N, a, b, d);
     }
-    c.globalAlpha = 1;
   };
 
   let toned = [0, 0, 0];
@@ -413,66 +417,63 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
     for (const s of [...wash, crisp]) s.x.clearRect(0, 0, W, H);
     relief.x.fillStyle = 'rgb(96,96,96)';
     relief.x.fillRect(0, 0, W, H);
+    stale.wash = stale.crisp = stale.relief = true;
   };
-  // the toned canvas, the wash brought back up to size (which is what softens it), the crisp strokes
-  const compose = () => {
-    const x = colour.x;
-    x.fillStyle = `rgb(${toned})`;
-    x.fillRect(0, 0, W, H);
-    // (brought up in two steps, by way of the largest of its sheets: one big step would show its squares)
+  // The toned canvas with the wash gathered over it, at half size. Coming back up from its small
+  // sheets is what softens the wash; the shader brings it the rest of the way.
+  const gather = () => {
     const m = half.x;
-    m.clearRect(0, 0, W, H);
-    m.imageSmoothingEnabled = x.imageSmoothingEnabled = true;
-    m.imageSmoothingQuality = x.imageSmoothingQuality = 'high';
+    m.fillStyle = `rgb(${toned})`;
+    m.fillRect(0, 0, W, H);
+    m.imageSmoothingEnabled = true;
+    m.imageSmoothingQuality = 'high';
     for (const s of wash) m.drawImage(s.c, 0, 0, W, H);
-    x.drawImage(half.c, 0, 0, W, H);
-    x.drawImage(crisp.c, 0, 0, W, H);
+    stale.wash = true;
   };
 
   return {
     /**
      * Paints the whole picture over `seconds`, reporting progress from 0 to 1. The pace is
      * tied to the clock rather than to frames, so a slow machine paints in bigger gulps
-     * instead of taking longer.
+     * instead of taking longer. The picture is redrawn some thirty times a second, not sixty:
+     * paint going on at thirty is as smooth as paint gets, and it halves the work.
      */
     async play({ seconds = 5.4, seed = 7, onProgress } = {}) {
       const { ground, strokes } = await plan(seed);
       begin(ground);
+      gather();
       return new Promise((resolve) => {
         let done = 0;
-        // strokes on their way up: the wash takes about half a second to arrive, the first crisp
-        // brush a fifth of one; the small brushes are simply put down
+        // strokes of the wash on their way up: each takes about half a second to arrive
         const rising = [];
         const t0 = performance.now();
-        let then = t0;
+        let shown = -1e9;
         const frame = (now) => {
           const t = Math.min(1, (now - t0) / (seconds * 1000));
-          const dt = Math.min(64, now - then);
-          then = now;
-          let changed = rising.length > 0;
-          while (done < strokes.length && strokes[done].at <= t) {
-            const S = strokes[done++];
-            changed = true;
-            if (S.soft !== undefined) rising.push({ S, left: 520, tau: 190 });
-            else if (S.brush === 3) rising.push({ S, left: 200, tau: 80 });
-            else lay(S);
+          if (now - shown >= 30 || t >= 1) {
+            const dt = Math.min(120, now - Math.max(shown, t0));
+            shown = now;
+            while (done < strokes.length && strokes[done].at <= t) {
+              const S = strokes[done++];
+              if (S.soft !== undefined) rising.push({ S, left: 520 });
+              else lay(S);
+            }
+            if (rising.length) {
+              // however many frames there are, the same share of a stroke is down after the same time
+              const alpha = 1 - Math.exp(-dt / 190);
+              for (let i = rising.length - 1; i >= 0; i--) {
+                const r = rising[i];
+                r.left -= dt;
+                const last = r.left <= 0 || t >= 1;
+                tint(r.S, last ? 0.6 : alpha);
+                if (last) rising.splice(i, 1);
+              }
+              gather();
+            }
+            const fade = Math.min(1, (now - t0) / 900);
+            if (stale.wash || stale.crisp || fade < 1 || t >= 1) show(fade);
+            onProgress?.(done / strokes.length);
           }
-          for (let i = rising.length - 1; i >= 0; i--) {
-            const r = rising[i];
-            // however many frames there are, the same share of the stroke is down after the same time
-            const alpha = 1 - Math.exp(-dt / r.tau);
-            r.left -= dt;
-            const last = r.left <= 0 || t >= 1;
-            if (r.S.soft !== undefined) tint(r.S, last ? 0.6 : alpha);
-            else lay(r.S, last ? 1 : alpha, last);
-            if (last) rising.splice(i, 1);
-          }
-          const fade = Math.min(1, (now - t0) / 900);
-          if (changed || fade < 1 || t >= 1) {
-            compose();
-            show(fade);
-          }
-          onProgress?.(done / strokes.length);
           if (t < 1) requestAnimationFrame(frame);
           else resolve();
         };
@@ -484,7 +485,7 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
       const { ground, strokes } = await plan(seed);
       begin(ground);
       for (const s of strokes) s.soft !== undefined ? tint(s, 1) : lay(s);
-      compose();
+      gather();
       show(1);
     },
   };

@@ -86,7 +86,7 @@ async function paintHero() {
   try {
     const { createPainter } = await import('./impression.js');
     // as many pixels as the frame will show, within reason: enough for the brushwork to read, not more than a phone can carry
-    const width = Math.round(Math.min(1600, Math.max(960, innerWidth * Math.min(devicePixelRatio || 1, 2))));
+    const width = Math.round(Math.min(1280, Math.max(900, innerWidth * Math.min(devicePixelRatio || 1, 1.5))));
     const painter = await createPainter(cv, '/photo/dusk-480.webp', { width });
     state.textContent = '印象 · 落笔';
     pct.textContent = '0%';

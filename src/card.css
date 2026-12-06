@@ -79,9 +79,12 @@ figure {
   gap: clamp(20px, 4vh, 44px);
   background: radial-gradient(90% 70% at 50% 38%, #faf9f5 0%, var(--page) 62%, #ebe8e1 100%);
 }
+/* (the card arrives by way of this box, not of itself: opacity on the card would press its two
+   sides into one plane, and the back would show as the front seen from behind) */
 .tilt {
   width: min(1000px, 100%, (100svh - 150px) * 5 / 3);
   perspective: 1800px;
+  animation: rise 1.1s var(--ease-out) both;
 }
 
 /* the card is never quite still: it drifts a little until the pointer takes hold of it */
@@ -105,7 +108,6 @@ figure {
   transform: rotateX(var(--rx, 0deg)) rotateY(calc(var(--ry, 0deg) + var(--turn, 0deg)));
   transition: transform 1.05s var(--ease-turn);
   cursor: pointer;
-  animation: rise 1.1s var(--ease-out) both;
 }
 .card.is-held {
   transition-duration: 0.14s;
@@ -438,6 +440,7 @@ figure {
 .is-still .tilt {
   width: 1000px;
   perspective: none;
+  animation: none;
 }
 .is-still .float {
   animation: none;
@@ -464,6 +467,7 @@ html.is-still,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tilt,
   .card,
   .card *,
   .float,

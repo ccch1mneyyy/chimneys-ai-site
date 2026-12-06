@@ -70,7 +70,7 @@ async function paint(first) {
   if (busy) return;
   busy = true;
   try {
-    painter ??= await createPainter(canvas, '/photo/dusk-480.webp', { width: still ? 1400 : 1100 });
+    painter ??= await createPainter(canvas, '/photo/dusk-480.webp', { width: still ? 1400 : 1000 });
     if (still || reduced) await painter.finish({ seed });
     else await painter.play({ seconds: first ? 5.8 : 4.6, seed });
   } catch (err) {
