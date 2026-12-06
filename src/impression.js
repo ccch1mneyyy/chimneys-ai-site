@@ -35,15 +35,17 @@ const PLAN_W = 480;
 // level and nearly straight (`bend` is how far a stroke may lean toward the edge it finds), they
 // come up slowly instead of landing, and they are kept on small sheets (`soft` says which) that
 // come back up out of focus, so nothing in the first seconds has a hard edge or a ridge. Bristles,
-// curves and the thickness of paint belong to the brushes after them.
+// curves and the thickness of paint belong to the brushes after them. The first of those goes
+// over the whole canvas (cover: its strokes are spaced that many radii apart), so that when the
+// picture is done there is brushwork everywhere and none of the wash is left showing out of focus.
 const BRUSHES = [
   { r: 20, cap: 240, tol: 0, steps: [2, 4], time: 0.15, soft: 0, bend: 0.18 },
   { r: 10.5, cap: 760, tol: 9, steps: [2, 5], time: 0.14, soft: 1, bend: 0.28 },
   { r: 5.8, cap: 1700, tol: 12, steps: [2, 6], time: 0.14, soft: 2, bend: 0.42 },
-  { r: 3.3, cap: 2400, tol: 16, steps: [3, 8], time: 0.15, bend: 0.62 },
-  { r: 1.9, cap: 3400, tol: 15, steps: [3, 9], time: 0.16, bend: 0.7 },
-  { r: 1.15, cap: 3200, tol: 17, steps: [2, 9], time: 0.14, bend: 0.7 },
-  { r: 0.72, cap: 2000, tol: 20, steps: [2, 8], time: 0.12, bend: 0.7 },
+  { r: 3.3, cap: 3800, tol: 0, steps: [3, 7], time: 0.2, bend: 0.62, cover: 1.55 },
+  { r: 1.9, cap: 3400, tol: 15, steps: [3, 9], time: 0.15, bend: 0.7 },
+  { r: 1.15, cap: 3200, tol: 17, steps: [2, 9], time: 0.13, bend: 0.7 },
+  { r: 0.72, cap: 2000, tol: 20, steps: [2, 8], time: 0.1, bend: 0.7 },
 ];
 const SOFT = [0.1, 0.25, 0.5]; // how large the wash's sheets are kept
 
@@ -226,7 +228,7 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
       const dist = (a, i, b, j) => Math.hypot(a[i] - b[j], a[i + 1] - b[j + 1], a[i + 2] - b[j + 2]);
       const L = (x, y) => ref.lum[off(x, y) / 4];
       // where this brush is wanted: in each patch its own size, the spot furthest from the photograph
-      const grid = Math.max(1, Math.round(B.r));
+      const grid = Math.max(1, Math.round(B.r * (B.cover ?? 1)));
       const wanted = [];
       for (let gy = 0; gy < ph; gy += grid) {
         for (let gx = 0; gx < pw; gx += grid) {
@@ -244,8 +246,9 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
               if (d > worst) (worst = d), (wx = x), (wy = y);
             }
           }
-          // the first brush covers the canvas whatever it finds, from somewhere in each patch
-          if (bi === 0) wanted.push([rnd(), gx + rnd() * grid, gy + rnd() * grid]);
+          // the first brush covers the canvas whatever it finds, from somewhere in each patch; so
+          // does the first crisp one (cover), or the wash would be left showing, soft, between strokes
+          if (bi === 0 || B.cover) wanted.push([rnd(), gx + rnd() * grid, gy + rnd() * grid]);
           else if (total / count > B.tol) wanted.push([total / count, wx, wy]);
         }
       }
@@ -265,8 +268,8 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
         // the colour on the brush: the photograph's here, mixed a little warm or cool, light or dark
         // (the wash hardly strays at all, or it would come out patchy)
         const quiet = B.soft !== undefined;
-        const k = 1 + (rnd() - 0.5) * (quiet ? 0.05 : 0.12);
-        const warm = (rnd() - 0.5) * (quiet ? 5 : 14);
+        const k = 1 + (rnd() - 0.5) * (quiet ? 0.05 : B.cover ? 0.075 : 0.12);
+        const warm = (rnd() - 0.5) * (quiet ? 5 : B.cover ? 9 : 14);
         const rgb = [ref.data[o] * k + warm, ref.data[o + 1] * k, ref.data[o + 2] * k - warm];
         const pts = [[x, y]];
         let dx = 0;
