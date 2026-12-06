@@ -72,8 +72,9 @@ const heroLines = reduced ? [] : splitWords($('.hero__title'));
 const heroFades = $$('[data-fade]', hero);
 const nav = $('#nav');
 
-// The first photograph arrives as a painting. Broad strokes, then finer ones, fill the bare
-// canvas while a hairline under the frame keeps count. When the last stroke is down the
+// The first photograph arrives as a painting in oils (impression.js): a toned canvas, broad
+// sweeps, then smaller and smaller brushes that go where the picture still needs them, while a
+// hairline under the frame keeps count. When the last stroke is down the
 // painting is pulled out of focus, the photograph is brought up underneath it equally
 // blurred, and then the photograph alone is brought into focus: a camera finding its subject.
 async function paintHero() {
@@ -84,12 +85,14 @@ async function paintHero() {
   const meter = $('.photo__meter');
   try {
     const { createPainter } = await import('./impression.js');
-    const painter = await createPainter(cv, '/photo/dusk-480.webp');
+    // as many pixels as the frame will show, within reason: enough for the brushwork to read, not more than a phone can carry
+    const width = Math.round(Math.min(1600, Math.max(960, innerWidth * Math.min(devicePixelRatio || 1, 2))));
+    const painter = await createPainter(cv, '/photo/dusk-480.webp', { width });
     state.textContent = '印象 · 落笔';
     pct.textContent = '0%';
     const fill = gsap.quickTo($('i', meter), 'scaleX', { duration: 0.4, ease: 'power2.out' });
     await painter.play({
-      seconds: sessionStorage.getItem('painted') ? 2.3 : 3.4,
+      seconds: sessionStorage.getItem('painted') ? 3.4 : 5.6,
       onProgress(p) {
         fill(p);
         pct.textContent = `${Math.round(p * 100)}%`;

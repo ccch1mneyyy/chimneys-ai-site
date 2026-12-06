@@ -1,12 +1,18 @@
-// Paints a photograph in oils, the way the Impressionists laid colour down. The canvas is toned
-// first; a soft wash goes over it; then marks that get smaller pass by pass, each taking its
-// colour from the photograph and wandering from it a little, running along edges where there are
-// any and lying flat, like marks on water, where there are none; last, small touches that only
-// go where the picture has an edge to find. The passes overlap, so the picture sharpens by
-// degrees and never all at once.
+// Paints a photograph in oils.
 //
-// The paint has body. Every crisp stroke carries the marks of the bristles that drew it, a
-// light along the edge that faces the lamp (upper left) and a shadow under the other.
+// How it decides where to paint is the old painterly-rendering idea (Hertzmann, 1998): work from
+// a big brush down to a small one, and at each size look at where the canvas is still furthest
+// from the photograph and put the strokes there. So the sky gets a quiet wash and is left alone,
+// and the small brushes spend themselves on the figure, the pavilion and the far shore, which is
+// how a person would paint it.
+//
+// It begins quietly: a toned canvas, then a wash of short level strokes that come up slowly and
+// out of focus. The picture gathers itself before anything in it is sharp. Only the brushes after
+// the wash are brushes in earnest: each of their strokes follows the edge it finds, is drawn as a
+// body with a row of bristles over it (each a slightly different mix of the colour, each starting
+// and lifting at its own place, so a stroke's ends are ragged), and leaves its thickness in a
+// second picture, which a small shader lights from the upper left over the weave of the canvas.
+// Without WebGL the colour is shown as it is.
 //
 // On the first screen this is how the photograph arrives: when the last stroke is down the
 // painting is pulled out of focus and the photograph comes into focus in its place (see
@@ -20,21 +26,49 @@ const mulberry = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-// Sizes are for a canvas 1600 wide. `layer` is which sheet the pass is painted on (0 the soft
-// wash, 1 a little soft, 2 crisp); `from` and `to` are when it starts and ends, as parts of the
-// whole; `wander` is how far a stroke's colour strays; `reach` how far apart the two points lie
-// that its direction is read from (broad strokes follow the big shapes, small ones the fine).
-const PASSES = [
-  { n: 230, len: 240, wid: 124, layer: 0, from: 0.0, to: 0.12, wander: 0.12, reach: 6 },
-  { n: 640, len: 118, wid: 48, layer: 1, from: 0.05, to: 0.23, wander: 0.14, reach: 4 },
-  { n: 1300, len: 68, wid: 25, layer: 1, from: 0.15, to: 0.36, wander: 0.14, reach: 3 },
-  { n: 2600, len: 42, wid: 13.5, layer: 2, from: 0.26, to: 0.52, wander: 0.13, reach: 3 },
-  { n: 5000, len: 24, wid: 7.6, layer: 2, from: 0.4, to: 0.72, wander: 0.11, reach: 2 },
-  { n: 5600, len: 14, wid: 4.4, layer: 2, from: 0.55, to: 0.92, wander: 0.08, reach: 1 },
-  { n: 2600, len: 9.5, wid: 2.9, layer: 2, from: 0.7, to: 1.0, wander: 0.05, reach: 1, edges: true },
+// The plan is worked out on a picture PLAN_W wide. For each brush: its radius there; the most
+// strokes it may make; how wrong (0–441, distance in colour) a patch must be before it gets one;
+// the fewest and most steps a stroke takes (a step is one radius long); and its share of the time.
+const PLAN_W = 480;
+//
+// The picture is begun quietly. The three big brushes lay a wash: their strokes are short, nearly
+// level and nearly straight (`bend` is how far a stroke may lean toward the edge it finds), they
+// come up slowly instead of landing, and they are kept on small sheets (`soft` says which) that
+// come back up out of focus, so nothing in the first seconds has a hard edge or a ridge. Bristles,
+// curves and the thickness of paint belong to the brushes after them.
+const BRUSHES = [
+  { r: 20, cap: 240, tol: 0, steps: [2, 4], time: 0.15, soft: 0, bend: 0.18 },
+  { r: 10.5, cap: 760, tol: 9, steps: [2, 5], time: 0.14, soft: 1, bend: 0.28 },
+  { r: 5.8, cap: 1700, tol: 12, steps: [2, 6], time: 0.14, soft: 2, bend: 0.42 },
+  { r: 3.3, cap: 3000, tol: 16, steps: [3, 8], time: 0.15, bend: 0.62 },
+  { r: 1.9, cap: 4600, tol: 15, steps: [3, 9], time: 0.16, bend: 0.7 },
+  { r: 1.15, cap: 4600, tol: 17, steps: [2, 9], time: 0.14, bend: 0.7 },
+  { r: 0.72, cap: 3000, tol: 20, steps: [2, 8], time: 0.12, bend: 0.7 },
 ];
-const TOTAL = PASSES.reduce((a, p) => a + p.n, 0);
-const SHEETS = [0.1, 0.3, 1]; // how large each sheet is kept; the small ones come back up soft
+const SOFT = [0.1, 0.25, 0.5]; // how large the wash's sheets are kept
+
+const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+const FRAG = `precision mediump float;
+varying vec2 v;
+uniform sampler2D uC, uH;
+uniform vec2 uPx, uRes;
+uniform float uFade;
+// how thick the paint lies here, with the weave of the canvas showing through under it
+float height(vec2 q){
+  vec2 w = q * uRes * 0.62;
+  return texture2D(uH, q).r + 0.003 * sin(w.x) * sin(w.y);
+}
+void main(){
+  vec4 c = texture2D(uC, v);
+  float hx = height(v + vec2(uPx.x, 0.)) - height(v - vec2(uPx.x, 0.));
+  float hy = height(v + vec2(0., uPx.y)) - height(v - vec2(0., uPx.y));
+  vec3 n = normalize(vec3(-hx * 1.15, -hy * 1.15, 1.));
+  vec3 l = normalize(vec3(-0.55, 0.62, 0.62));
+  vec3 h = normalize(l + vec3(0., 0., 1.));
+  float shade = clamp(1. + (dot(n, l) - l.z) * 0.72, 0.6, 1.45);
+  float shine = max(0., pow(max(dot(n, h), 0.), 42.) - pow(h.z, 42.)) * 0.24;
+  gl_FragColor = vec4(c.rgb * shade + vec3(1., 0.97, 0.92) * shine * c.a, c.a) * uFade;
+}`;
 
 /**
  * Loads the picture to sample from and returns a painter for `canvas`.
@@ -44,146 +78,355 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
   const img = new Image();
   img.src = src;
   await img.decode();
-  const sw = 320;
-  const sh = Math.round((img.height / img.width) * sw);
-  const off = document.createElement('canvas');
-  off.width = sw;
-  off.height = sh;
-  const octx = off.getContext('2d', { willReadFrequently: true });
-  octx.drawImage(img, 0, 0, sw, sh);
-  const px = octx.getImageData(0, 0, sw, sh).data;
-  const lum = new Float32Array(sw * sh);
-  const sum = [0, 0, 0];
-  for (let i = 0; i < sw * sh; i++) {
-    lum[i] = px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11;
-    for (let c = 0; c < 3; c++) sum[c] += px[i * 4 + c];
-  }
-  const ground = `rgb(${sum.map((v) => Math.round(v / (sw * sh))).join(',')})`;
-  const at = (x, y) => lum[Math.min(sh - 1, Math.max(0, y)) * sw + Math.min(sw - 1, Math.max(0, x))];
-
+  const pw = PLAN_W;
+  const ph = Math.round((img.height / img.width) * pw);
   const W = width;
-  const H = Math.round((sh / sw) * W);
-  const unit = W / 1600;
+  const H = Math.round((ph / pw) * W);
+  const K = W / pw;
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  const sheets = SHEETS.map((k) => {
+
+  const sheet = (w, h, scale = 1) => {
     const c = document.createElement('canvas');
-    c.width = Math.ceil(W * k);
-    c.height = Math.ceil(H * k);
-    const x = c.getContext('2d');
-    x.scale(c.width / W, c.height / H);
+    c.width = w;
+    c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: scale === 0 });
+    if (scale > 0) x.scale(scale, scale);
     x.lineCap = 'round';
+    x.lineJoin = 'round';
     return { c, x };
-  });
-
-  // where the last touches go: the strongest edges among a great many places tried
-  const edgeSpots = (rnd, n) => {
-    const tried = [];
-    for (let i = 0; i < n * 3.4; i++) {
-      const x = rnd() * W;
-      const y = rnd() * H;
-      const sx = Math.floor((x / W) * sw);
-      const sy = Math.floor((y / H) * sh);
-      tried.push([Math.hypot(at(sx + 1, sy) - at(sx - 1, sy), at(sx, sy + 1) - at(sx, sy - 1)), x, y]);
-    }
-    tried.sort((a, b) => b[0] - a[0]);
-    const kept = tried.slice(0, n);
-    for (let i = kept.length - 1; i > 0; i--) {
-      const j = Math.floor(rnd() * (i + 1));
-      [kept[i], kept[j]] = [kept[j], kept[i]];
-    }
-    return kept;
   };
+  // the wash, the crisp strokes over it, the two put together (what is shown), and the paint's thickness
+  const wash = SOFT.map((k) => sheet(Math.ceil(W * k), Math.ceil(H * k), k));
+  const half = sheet(Math.ceil(W / 2), Math.ceil(H / 2), 0.5);
+  const crisp = sheet(W, H, 1);
+  const colour = sheet(W, H, 1);
+  const relief = sheet(Math.ceil(W / 2), Math.ceil(H / 2), 0.5);
 
-  const tone = (r, g, b, k, a) => `rgba(${Math.round(Math.min(255, r * k))},${Math.round(Math.min(255, g * k))},${Math.round(Math.min(255, b * k))},${a})`;
-
-  const paint = (rnd, p, spot) => {
-    const x = spot ? spot[1] : rnd() * W;
-    const y = spot ? spot[2] : rnd() * H;
-    const sx = Math.floor((x / W) * sw);
-    const sy = Math.floor((y / H) * sh);
-    const o = (sy * sw + sx) * 4;
-    const gx = at(sx + p.reach, sy) - at(sx - p.reach, sy);
-    const gy = at(sx, sy + p.reach) - at(sx, sy - p.reach);
-    const edge = Math.hypot(gx, gy);
-    const a = (edge > 9 ? Math.atan2(gy, gx) + Math.PI / 2 : 0) + (rnd() - 0.5) * (edge > 9 ? 0.45 : 0.32);
-    const len = p.len * unit * (0.6 + rnd() * 0.8);
-    const wid = p.wid * unit * (0.7 + rnd() * 0.6);
-    const k = 1 + (rnd() - 0.5) * p.wander; // lighter or darker than the photograph
-    const warm = (rnd() - 0.5) * p.wander * 150;
-    const r = px[o] * k + warm;
-    const g = px[o + 1] * k;
-    const b = px[o + 2] * k - warm;
-    const ux = Math.cos(a);
-    const uy = Math.sin(a);
-    const x0 = x - (ux * len) / 2;
-    const y0 = y - (uy * len) / 2;
-    const x1 = x + (ux * len) / 2;
-    const y1 = y + (uy * len) / 2;
-    const c = sheets[p.layer].x;
-    c.strokeStyle = tone(r, g, b, 1, p.layer === 2 ? 0.9 : 0.94);
-    c.lineWidth = wid;
-    c.beginPath();
-    c.moveTo(x0, y0);
-    c.lineTo(x1, y1);
-    c.stroke();
-    if (p.layer !== 2 || wid < 2.2 * unit) return;
-    // The stroke's own relief. (nx, ny) is across it, turned to the side the light comes from.
-    let nx = -uy;
-    let ny = ux;
-    if (nx + ny > 0) {
-      nx = -nx;
-      ny = -ny;
-    }
-    const line = (d, w, style, trim = 0.08) => {
-      c.strokeStyle = style;
-      c.lineWidth = w;
-      c.beginPath();
-      c.moveTo(x0 + ux * len * trim + nx * d, y0 + uy * len * trim + ny * d);
-      c.lineTo(x1 - ux * len * trim + nx * d, y1 - uy * len * trim + ny * d);
-      c.stroke();
+  // ── what is shown: colour and relief through the lighting shader, or the colour alone ──
+  let gl = null;
+  let flat = null;
+  try {
+    gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false });
+  } catch {}
+  let uFade = null;
+  let texC = null;
+  let texH = null;
+  if (gl) {
+    const sh = (type, text) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, text);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
     };
-    // bristle marks: a few thin runs along the stroke, some lighter and some darker than it
-    const hairs = wid > 9 * unit ? 4 : wid > 5 * unit ? 3 : 2;
-    for (let h = 0; h < hairs; h++) {
-      const d = ((h + 0.5) / hairs - 0.5) * wid * 0.72 + (rnd() - 0.5) * wid * 0.1;
-      line(d, Math.max(0.6, wid / (hairs * 3.2)), tone(r, g, b, rnd() < 0.5 ? 1.13 : 0.88, 0.34), 0.04 + rnd() * 0.12);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    const tex = (unit) => {
+      const t = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
+      return t;
+    };
+    texC = tex(0);
+    texH = tex(1);
+    gl.uniform1i(gl.getUniformLocation(prog, 'uC'), 0);
+    gl.uniform1i(gl.getUniformLocation(prog, 'uH'), 1);
+    gl.uniform2f(gl.getUniformLocation(prog, 'uPx'), 1 / relief.c.width, 1 / relief.c.height);
+    gl.uniform2f(gl.getUniformLocation(prog, 'uRes'), W, H);
+    uFade = gl.getUniformLocation(prog, 'uFade');
+    gl.viewport(0, 0, W, H);
+  } else flat = canvas.getContext('2d');
+
+  const show = (fade) => {
+    if (!gl) {
+      flat.clearRect(0, 0, W, H);
+      flat.globalAlpha = fade;
+      flat.drawImage(colour.c, 0, 0);
+      return;
     }
-    // the lit edge and the shaded one: paint standing a little proud of the canvas
-    line(wid * 0.4, Math.max(0.6, wid * 0.13), tone(r + 26, g + 24, b + 20, 1.12, 0.3));
-    line(-wid * 0.42, Math.max(0.6, wid * 0.14), tone(r, g, b, 0.68, 0.3));
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texC);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, colour.c);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, texH);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, relief.c);
+    gl.uniform1f(uFade, fade);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
-  // the three sheets laid one on the other over the toned canvas
-  const show = (toned) => {
-    ctx.clearRect(0, 0, W, H);
-    ctx.globalAlpha = toned;
-    ctx.fillStyle = ground;
-    ctx.fillRect(0, 0, W, H);
-    ctx.globalAlpha = 1;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    for (const s of sheets) ctx.drawImage(s.c, 0, 0, W, H);
+  // ── the photograph as each brush sees it: the bigger the brush, the less detail ──
+  const scratch = sheet(pw, ph, 0);
+  const seen = (r) => {
+    const x = scratch.x;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.imageSmoothingEnabled = true;
+    x.imageSmoothingQuality = 'high';
+    if (r < 1.4) x.drawImage(img, 0, 0, pw, ph);
+    else {
+      const sw = Math.max(6, Math.round(pw / (r * 0.85)));
+      const sh = Math.max(4, Math.round(ph / (r * 0.85)));
+      const small = sheet(sw, sh, 0);
+      small.x.imageSmoothingQuality = 'high';
+      small.x.drawImage(img, 0, 0, sw, sh);
+      x.drawImage(small.c, 0, 0, pw, ph);
+    }
+    const data = x.getImageData(0, 0, pw, ph).data;
+    const lum = new Float32Array(pw * ph);
+    for (let i = 0; i < pw * ph; i++) lum[i] = data[i * 4] * 0.3 + data[i * 4 + 1] * 0.59 + data[i * 4 + 2] * 0.11;
+    return { data, lum };
   };
 
-  const begin = (seed) => {
+  // ── the plan: every stroke, in the order it will be painted ──
+  const plan = async (seed) => {
     const rnd = mulberry(seed);
-    for (const s of sheets) s.x.clearRect(0, 0, W, H);
-    return PASSES.map((p) => ({ p, done: 0, rnd: mulberry(Math.floor(rnd() * 1e9)), spots: null }));
-  };
-  // brings every pass up to where it should be at `t` (0 to 1); returns how many strokes are down
-  const advance = (work, t) => {
-    let down = 0;
-    for (const w of work) {
-      const { p } = w;
-      const part = Math.min(1, Math.max(0, (t - p.from) / (p.to - p.from)));
-      const want = Math.round(p.n * part);
-      if (p.edges && want > 0 && !w.spots) w.spots = edgeSpots(w.rnd, p.n);
-      while (w.done < want) paint(w.rnd, p, w.spots?.[w.done]), w.done++;
-      down += w.done;
+    const sim = sheet(pw, ph, 0);
+    sim.x.lineCap = 'round';
+    sim.x.lineJoin = 'round';
+    const first = seen(BRUSHES[0].r * 2.4).data;
+    const sum = [0, 0, 0];
+    for (let i = 0; i < pw * ph; i++) for (let c = 0; c < 3; c++) sum[c] += first[i * 4 + c];
+    const ground = sum.map((v) => Math.round(v / (pw * ph)));
+    sim.x.fillStyle = `rgb(${ground})`;
+    sim.x.fillRect(0, 0, pw, ph);
+    const strokes = [];
+    let clock = 0;
+    for (const [bi, B] of BRUSHES.entries()) {
+      const ref = seen(B.r);
+      const cur = sim.x.getImageData(0, 0, pw, ph).data;
+      const off = (x, y) => (Math.min(ph - 1, Math.max(0, Math.round(y))) * pw + Math.min(pw - 1, Math.max(0, Math.round(x)))) * 4;
+      const dist = (a, i, b, j) => Math.hypot(a[i] - b[j], a[i + 1] - b[j + 1], a[i + 2] - b[j + 2]);
+      const L = (x, y) => ref.lum[off(x, y) / 4];
+      // where this brush is wanted: in each patch its own size, the spot furthest from the photograph
+      const grid = Math.max(1, Math.round(B.r));
+      const wanted = [];
+      for (let gy = 0; gy < ph; gy += grid) {
+        for (let gx = 0; gx < pw; gx += grid) {
+          let total = 0;
+          let count = 0;
+          let worst = -1;
+          let wx = gx;
+          let wy = gy;
+          for (let y = gy; y < Math.min(ph, gy + grid); y++) {
+            for (let x = gx; x < Math.min(pw, gx + grid); x++) {
+              const i = (y * pw + x) * 4;
+              const d = dist(cur, i, ref.data, i);
+              total += d;
+              count++;
+              if (d > worst) (worst = d), (wx = x), (wy = y);
+            }
+          }
+          // the first brush covers the canvas whatever it finds, from somewhere in each patch
+          if (bi === 0) wanted.push([rnd(), gx + rnd() * grid, gy + rnd() * grid]);
+          else if (total / count > B.tol) wanted.push([total / count, wx, wy]);
+        }
+      }
+      wanted.sort((a, b) => b[0] - a[0]);
+      const chosen = wanted.slice(0, B.cap);
+      for (let i = chosen.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
+      }
+      const step = Math.max(B.r, 1.3);
+      const reach = Math.max(1, Math.round(B.r * 0.5));
+      const made = [];
+      for (const [, sx, sy] of chosen) {
+        let x = sx;
+        let y = sy;
+        const o = off(x, y);
+        // the colour on the brush: the photograph's here, mixed a little warm or cool, light or dark
+        // (the wash hardly strays at all, or it would come out patchy)
+        const quiet = B.soft !== undefined;
+        const k = 1 + (rnd() - 0.5) * (quiet ? 0.05 : 0.12);
+        const warm = (rnd() - 0.5) * (quiet ? 5 : 14);
+        const rgb = [ref.data[o] * k + warm, ref.data[o + 1] * k, ref.data[o + 2] * k - warm];
+        const pts = [[x, y]];
+        let dx = 0;
+        let dy = 0;
+        const tilt = (rnd() - 0.5) * 0.2;
+        const turn = rnd() < 0.5 ? 1 : -1;
+        for (let s = 1; s <= B.steps[1]; s++) {
+          const i = off(x, y);
+          // stop once the canvas here is already nearer the photograph than this colour would be
+          if (s > B.steps[0] && dist(ref.data, i, cur, i) < Math.hypot(ref.data[i] - rgb[0], ref.data[i + 1] - rgb[1], ref.data[i + 2] - rgb[2])) break;
+          const gx = L(x + reach, y) - L(x - reach, y);
+          const gy = L(x, y + reach) - L(x, y - reach);
+          const mag = Math.hypot(gx, gy);
+          let nx;
+          let ny;
+          if (mag < 4.6) {
+            // nothing to follow: keep going as it was, or lie nearly level
+            if (s > B.steps[0] + 1) break;
+            nx = dx || Math.cos(tilt) * turn;
+            ny = dy || Math.sin(tilt) * turn;
+          } else {
+            // along the edge, but only as far as this brush bends: the rest of the way it lies level
+            const ex = (-gy / mag) * turn;
+            const ey = (gx / mag) * turn;
+            nx = ex * B.bend + Math.cos(tilt) * (ex < 0 ? -1 : 1) * (1 - B.bend);
+            ny = ey * B.bend + Math.sin(tilt) * (1 - B.bend);
+            if (dx * nx + dy * ny < 0) (nx = -nx), (ny = -ny);
+            if (dx || dy) {
+              // a brush doesn't turn on the spot
+              nx = nx * 0.6 + dx * 0.4;
+              ny = ny * 0.6 + dy * 0.4;
+            }
+            const m = Math.hypot(nx, ny) || 1;
+            nx /= m;
+            ny /= m;
+          }
+          x += nx * step;
+          y += ny * step;
+          if (x < -B.r || y < -B.r || x > pw + B.r || y > ph + B.r) break;
+          pts.push([x, y]);
+          dx = nx;
+          dy = ny;
+        }
+        if (pts.length < 2) pts.push([x + Math.cos(tilt) * step, y + Math.sin(tilt) * step]);
+        sim.x.strokeStyle = `rgb(${rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))))})`;
+        sim.x.lineWidth = B.r * 2;
+        sim.x.beginPath();
+        sim.x.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) sim.x.lineTo(pts[i][0], pts[i][1]);
+        sim.x.stroke();
+        made.push({ brush: bi, r: B.r, soft: B.soft, pts, rgb, seed: Math.floor(rnd() * 1e9) });
+      }
+      // when each goes down: evenly through this brush's share of the time, then shaken a little
+      // so that one brush is taken up before the last is quite put down
+      for (const [i, s] of made.entries()) s.at = clock + (B.time * (i + rnd())) / made.length + (rnd() - 0.5) * 0.035;
+      clock += B.time;
+      strokes.push(...made);
+      await new Promise((r) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(r) : setTimeout(r)));
     }
-    return down;
+    for (const s of strokes) s.at = Math.min(1, Math.max(0, s.at / clock));
+    strokes.sort((a, b) => a.at - b.at);
+    return { ground, strokes };
+  };
+
+  // ── putting a stroke down ──
+  const shade = (rgb, k, a) => `rgba(${Math.round(Math.max(0, Math.min(255, rgb[0] * k)))},${Math.round(Math.max(0, Math.min(255, rgb[1] * k)))},${Math.round(Math.max(0, Math.min(255, rgb[2] * k)))},${a})`;
+  // a smooth line through points, moved sideways by `d` along each point's normal
+  const trace = (c, P, N, a, b, d) => {
+    c.beginPath();
+    c.moveTo(P[a][0] + N[a][0] * d, P[a][1] + N[a][1] * d);
+    for (let i = a + 1; i < b; i++) {
+      const mx = (P[i][0] + N[i][0] * d + P[i + 1][0] + N[i + 1][0] * d) / 2;
+      const my = (P[i][1] + N[i][1] * d + P[i + 1][1] + N[i + 1][1] * d) / 2;
+      c.quadraticCurveTo(P[i][0] + N[i][0] * d, P[i][1] + N[i][1] * d, mx, my);
+    }
+    c.lineTo(P[b][0] + N[b][0] * d, P[b][1] + N[b][1] * d);
+    c.stroke();
+  };
+  // A stroke of the wash: the colour and nothing else, on its small sheet. `alpha` is how much of
+  // it goes down this time; it is laid a little at a time, so it comes up rather than lands.
+  const tint = (S, alpha) => {
+    const c = wash[S.soft].x;
+    c.strokeStyle = shade(S.rgb, 1, alpha);
+    c.lineWidth = S.r * K * 2;
+    c.beginPath();
+    c.moveTo(S.pts[0][0] * K, S.pts[0][1] * K);
+    for (let i = 1; i < S.pts.length; i++) c.lineTo(S.pts[i][0] * K, S.pts[i][1] * K);
+    c.stroke();
+  };
+  // A crisp stroke. `alpha` as above; the thickness is only recorded once the stroke is all there (`set`).
+  const lay = (S, alpha = 1, set = true) => {
+    const rnd = mulberry(S.seed);
+    const R = S.r * K;
+    // the path at the canvas's size, with a point between every two so that bristles can start and stop along it
+    const P = [];
+    for (let i = 0; i < S.pts.length; i++) {
+      const [x, y] = S.pts[i];
+      if (i) P.push([((S.pts[i - 1][0] + x) / 2) * K, ((S.pts[i - 1][1] + y) / 2) * K]);
+      P.push([x * K, y * K]);
+    }
+    const last = P.length - 1;
+    const N = P.map((_, i) => {
+      const a = P[Math.max(0, i - 1)];
+      const b = P[Math.min(last, i + 1)];
+      const m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [-(b[1] - a[1]) / m, (b[0] - a[0]) / m];
+    });
+    const c = crisp.x;
+    const h = relief.x;
+    c.globalAlpha = alpha;
+    // the body of the stroke: the colour laid in, and the relief under it levelled
+    // (a little short at both ends: the bristles run on past it and make the ragged ends)
+    const tiny = R < 1.6;
+    const [b0, b1] = !tiny && last >= 4 ? [1, last - 1] : [0, last];
+    c.lineCap = h.lineCap = 'round';
+    c.strokeStyle = shade(S.rgb, 1, 0.88);
+    c.lineWidth = R * 2;
+    trace(c, P, N, b0, b1, 0);
+    if (set) {
+      h.strokeStyle = 'rgb(104,104,104)';
+      h.lineWidth = R * 2;
+      trace(h, P, N, b0, b1, 0);
+    }
+    c.lineCap = h.lineCap = 'round';
+    if (tiny) return void (c.globalAlpha = 1);
+    // the bristles
+    const n = R < 3.2 ? 2 : Math.max(3, Math.min(20, Math.round(R * 0.46)));
+    const each = (R * 2) / n;
+    for (let j = 0; j < n; j++) {
+      const across = (j + 0.5) / n - 0.5; // −½ … ½
+      // every random number is drawn whether or not it is used, so that a stroke laid in several
+      // goes is the same stroke each time
+      const dry = rnd() < 0.09;
+      // bristles near the edge come down later and lift sooner, which rounds and frays the ends
+      const fray = 0.1 + Math.abs(across) * 0.5;
+      const a = Math.min(last - 1, Math.floor(rnd() * fray * last));
+      const b = Math.max(a + 1, last - Math.floor(rnd() * fray * last));
+      const d = across * R * 1.86 + (rnd() - 0.5) * each * 0.5;
+      const mix = 1 + (rnd() - 0.5) * 0.2;
+      const wide = each * (0.9 + rnd() * 0.7);
+      const g = Math.round(96 + rnd() * (S.brush === 3 ? 28 : 58) + (j === 0 || j === n - 1 ? (S.brush === 3 ? 6 : 14) : 0)); // the first crisp brush lies thin
+      const ridge = each * (0.7 + rnd() * 0.5);
+      if (n > 3 && dry) continue; // one that ran dry
+      c.strokeStyle = shade(S.rgb, mix, 0.7);
+      c.lineWidth = wide;
+      trace(c, P, N, a, b, d);
+      if (!set) continue;
+      // thickness: bristles leave furrows and ridges, and paint piles up along a stroke's edges
+      h.strokeStyle = `rgba(${g},${g},${g},0.9)`;
+      h.lineWidth = ridge;
+      trace(h, P, N, a, b, d);
+    }
+    c.globalAlpha = 1;
+  };
+
+  let toned = [0, 0, 0];
+  const begin = (ground) => {
+    toned = ground;
+    for (const s of [...wash, crisp]) s.x.clearRect(0, 0, W, H);
+    relief.x.fillStyle = 'rgb(96,96,96)';
+    relief.x.fillRect(0, 0, W, H);
+  };
+  // the toned canvas, the wash brought back up to size (which is what softens it), the crisp strokes
+  const compose = () => {
+    const x = colour.x;
+    x.fillStyle = `rgb(${toned})`;
+    x.fillRect(0, 0, W, H);
+    // (brought up in two steps, by way of the largest of its sheets: one big step would show its squares)
+    const m = half.x;
+    m.clearRect(0, 0, W, H);
+    m.imageSmoothingEnabled = x.imageSmoothingEnabled = true;
+    m.imageSmoothingQuality = x.imageSmoothingQuality = 'high';
+    for (const s of wash) m.drawImage(s.c, 0, 0, W, H);
+    x.drawImage(half.c, 0, 0, W, H);
+    x.drawImage(crisp.c, 0, 0, W, H);
   };
 
   return {
@@ -192,15 +435,44 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
      * tied to the clock rather than to frames, so a slow machine paints in bigger gulps
      * instead of taking longer.
      */
-    play({ seconds = 5.2, seed = 7, onProgress } = {}) {
+    async play({ seconds = 5.4, seed = 7, onProgress } = {}) {
+      const { ground, strokes } = await plan(seed);
+      begin(ground);
       return new Promise((resolve) => {
-        const work = begin(seed);
+        let done = 0;
+        // strokes on their way up: the wash takes about half a second to arrive, the first crisp
+        // brush a fifth of one; the small brushes are simply put down
+        const rising = [];
         const t0 = performance.now();
+        let then = t0;
         const frame = (now) => {
           const t = Math.min(1, (now - t0) / (seconds * 1000));
-          const down = advance(work, t);
-          show(Math.min(1, t / 0.07));
-          onProgress?.(down / TOTAL);
+          const dt = Math.min(64, now - then);
+          then = now;
+          let changed = rising.length > 0;
+          while (done < strokes.length && strokes[done].at <= t) {
+            const S = strokes[done++];
+            changed = true;
+            if (S.soft !== undefined) rising.push({ S, left: 520, tau: 190 });
+            else if (S.brush === 3) rising.push({ S, left: 200, tau: 80 });
+            else lay(S);
+          }
+          for (let i = rising.length - 1; i >= 0; i--) {
+            const r = rising[i];
+            // however many frames there are, the same share of the stroke is down after the same time
+            const alpha = 1 - Math.exp(-dt / r.tau);
+            r.left -= dt;
+            const last = r.left <= 0 || t >= 1;
+            if (r.S.soft !== undefined) tint(r.S, last ? 0.6 : alpha);
+            else lay(r.S, last ? 1 : alpha, last);
+            if (last) rising.splice(i, 1);
+          }
+          const fade = Math.min(1, (now - t0) / 900);
+          if (changed || fade < 1 || t >= 1) {
+            compose();
+            show(fade);
+          }
+          onProgress?.(done / strokes.length);
           if (t < 1) requestAnimationFrame(frame);
           else resolve();
         };
@@ -208,8 +480,11 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
       });
     },
     /** The finished painting at once, for a still. */
-    finish({ seed = 7 } = {}) {
-      advance(begin(seed), 1);
+    async finish({ seed = 7 } = {}) {
+      const { ground, strokes } = await plan(seed);
+      begin(ground);
+      for (const s of strokes) s.soft !== undefined ? tint(s, 1) : lay(s);
+      compose();
       show(1);
     },
   };

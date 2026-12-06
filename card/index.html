@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>chimney — 名片</title>
+    <meta name="description" content="chimney 的名片：写软件，也拍照。" />
+    <meta name="theme-color" content="#f3f1ec" />
+    <link rel="canonical" href="https://chimneys.ai/card/" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:url" content="https://chimneys.ai/card/" />
+    <meta property="og:title" content="chimney — 名片" />
+    <meta property="og:image" content="https://chimneys.ai/card.png" />
+    <meta property="og:image:width" content="2000" />
+    <meta property="og:image:height" content="1200" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://chimneys.ai/card.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/photo/dusk-480.webp" as="image" type="image/webp" />
+    <link rel="stylesheet" href="/src/card.css" />
+  </head>
+  <body>
+    <main class="stage">
+      <div class="tilt" id="tilt">
+        <div class="float">
+        <div class="card" id="card">
+          <!-- front: the portrait, mounted like a print, and under it who it is, signed at the right -->
+          <article class="face face--front" aria-label="chimney 的名片，正面">
+            <div class="front">
+              <figure class="plate">
+                <div class="frame"><canvas id="card-paint" role="img" aria-label="暮色里的滩涂，一个人的背影，画成了油画"></canvas></div>
+                <figcaption><span>Software <i>·</i> Photographs</span><span>the author, at dusk</span></figcaption>
+              </figure>
+              <div class="under">
+                <div class="who">
+                  <h1 class="name">Chimney<i>.</i></h1>
+                  <p class="zh">一个试图用AI做点东西的普通人</p>
+                  <p class="en">An ordinary person trying to build things with AI.</p>
+                </div>
+                <svg class="sig" data-sig role="img" aria-label="chimney 的签名"></svg>
+              </div>
+            </div>
+            <i class="sheen" aria-hidden="true"></i>
+          </article>
+          <!-- back: where to find me -->
+          <article class="face face--back" aria-label="chimney 的名片，背面">
+            <header class="back__head">
+              <svg class="mark" data-mark role="img" aria-label="c"><defs><linearGradient id="foil" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0" stop-color="#7d4a5a"/><stop offset="0.3" stop-color="#b77a8a"/><stop offset="0.48" stop-color="#e6bcc4"/><stop offset="0.62" stop-color="#b27484"/><stop offset="1" stop-color="#8a5364"/></linearGradient></defs></svg>
+              <p class="label">Chimney</p>
+            </header>
+            <div class="back">
+              <dl class="ways">
+                <div><dt>Site</dt><dd><a href="https://chimneys.ai">chimneys.ai</a></dd></div>
+                <div><dt>GitHub</dt><dd><a href="https://github.com/ccch1mneyyy">github.com/ccch<span class="n">1</span>mneyyy</a></dd></div>
+                <div><dt>X</dt><dd><a href="https://x.com/cccch1mneyyyy">x.com/cccch<span class="n">1</span>mneyyyy</a></dd></div>
+                <div><dt>Photographs</dt><dd><a href="https://photo.chimney.asia">photo.chimney.asia</a></dd></div>
+              </dl>
+              <figure class="qr">
+                <svg id="qr" role="img" aria-label="chimneys.ai 的二维码"></svg>
+                <figcaption>chimneys.ai</figcaption>
+              </figure>
+            </div>
+            <footer class="foot foot--back">
+              <span class="motto"><em>Ancora imparo.</em><b>我仍在学习。</b></span>
+              <span class="quote">苔花如米小，也学牡丹开。</span>
+            </footer>
+            <i class="sheen" aria-hidden="true"></i>
+          </article>
+        </div>
+        </div>
+      </div>
+      <nav class="bar" id="bar">
+        <a href="/">回到 chimneys.ai</a>
+        <button type="button" id="turn">翻到背面</button>
+        <button type="button" id="again">重画一遍</button>
+        <a href="/card.png" download="chimney-card.png">保存正面</a>
+        <a href="/card-back.png" download="chimney-card-back.png">保存背面</a>
+      </nav>
+    </main>
+    <script type="module" src="/src/card.js"></script>
+  </body>
+</html>

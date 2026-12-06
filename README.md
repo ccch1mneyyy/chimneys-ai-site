@@ -62,7 +62,22 @@ Pages 的出口 IP 是共用的，匿名额度常被别人用完。给项目加�
 - 像素鲸鱼 Deepy：dsh-TUI 的终端素材包（`assets/deepy/frames.json`）
 - 滚动场景里的手机和终端界面是按真实界面用 HTML 重画的，不是截图
 - 小屋线稿是手写的 SVG；睡莲、鲸鱼、玫瑰、樱花和麻雀、页脚的日出山丘都是 `src/flora.js` 用色块拼出来的
-- 首屏照片的出场由 `src/impression.js` 现画：从照片取色，按短笔触铺满画布，画完后虚化、对焦成照片（衔接在 `src/main.js` 的 `paintHero`）
+- 首屏照片的出场由 `src/impression.js` 现画成油画，画完后虚化、对焦成照片（衔接在 `src/main.js` 的 `paintHero`）。
+  画法：画笔从大到小七号，每一号只在画面离照片还差得多的地方落笔（Hertzmann 1998 的思路），笔触顺着轮廓走、会拐弯；
+  每一笔是一把刷子（底色加一排各自起落的刷毛），同时记一张「颜料厚度」的图，用一个小着色器从左上打光。
+  单独看画法：`/tools/paint-test.html[?still=1][&w=1600]`
+- 名片在 `/card/`（`card/index.html`、`src/card.js`、`src/card.css`），正反两面，点一下翻面：
+  正面是装裱起来的油画像，下面是名字，右下角落签名；背面是联系方式和 chimneys.ai 的二维码。
+  画像画完后就停在油画上，点画像重画。静态图 `public/card.png`、`public/card-back.png` 由
+  `node tools/render-card.mjs` 拍 `/card/?still=1[&side=back]` 得到，改了名片要重拍。
+  二维码数据 `src/qr.js` 由 `node tools/make-qr.mjs [网址]` 生成
+
+## 部署
+
+推到 `main` 后由 `.github/workflows/deploy.yml` 构建并发布到 Cloudflare Pages 项目 `chimneys-ai`。
+仓库里要配一个密钥 `CLOUDFLARE_API_TOKEN`（只需要「Cloudflare Pages：编辑」权限的令牌）和一个变量
+`CLOUDFLARE_ACCOUNT_ID`；没配密钥时只构建、不发布。也可以照下面手动发
+- GitHub 主页首图的笔触动画用的是另一份预先算好的数据：`node tools/portrait-strokes.mjs <照片> <输出.json>`（主页是 SVG 图片，跑不了脚本）
 - 水墨的三样（标签前的枯笔、摄影标题后的远山、点击的墨点）靠 `main.js` 里注入的三个 SVG 滤镜
 - 字体：朱雀仿宋、Baskervville、JetBrains Mono（只用在终端里），均为 SIL OFL 1.1
 - 照片：作者本人拍摄，首屏那张来自原图，其余取自 photo.chimney.asia；首屏另有一张 4800 像素的高清版，大屏上加载完后替换

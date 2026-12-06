@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sources = [
   'index.html',
+  'card/index.html',
   'tools/og.html',
   ...readdirSync(join(root, 'src'))
     .filter((f) => f.endsWith('.js'))
@@ -33,7 +34,7 @@ mkdirSync(join(root, 'public/fonts'), { recursive: true });
 writeFileSync(join(root, 'public/fonts/zhuque-fangsong.woff2'), out);
 
 const hash = createHash('sha256').update(out).digest('hex').slice(0, 8);
-for (const rel of ['index.html', 'src/style.css']) {
+for (const rel of ['index.html', 'src/style.css', 'src/card.css']) {
   const p = join(root, rel);
   const src = readFileSync(p, 'utf8');
   const next = src.replace(/\/fonts\/zhuque-fangsong\.woff2(?:\?v=[0-9a-f]+)?/g, `/fonts/zhuque-fangsong.woff2?v=${hash}`);
