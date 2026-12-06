@@ -1,6 +1,6 @@
 /* The card at /card/. Two sides, 90 × 54 in proportion; paper, ink, and one quiet colour taken
    from the dusk in the picture.
-   Front: the portrait painted in oils, mounted like a print, and under it who it is, signed at
+   Front: the portrait painted in oils, straight on the paper, and under it who it is, signed at
    the right the way a print or a letter is. Back: where to find me, and a code to scan.
    Everything on a side is sized in that side's own width (cqw), so it is the same card at any size. */
 @font-face {
@@ -270,12 +270,8 @@ figure {
   justify-content: center;
   padding-top: 0.6cqw;
 }
-.frame {
-  padding: 0.6cqw;
-  border: 1px solid var(--line);
-  background: #fff;
-  box-shadow: 0 0.7cqw 1.6cqw -1cqw rgb(50 44 40 / 0.4);
-}
+/* The picture lies straight on the paper, with no mount and no frame round it: only the
+   faintest line where paint meets paper, so that its pale sky still has an edge. */
 .frame {
   position: relative;
 }
@@ -283,16 +279,15 @@ figure {
   display: block;
   width: 100%;
   aspect-ratio: 2400 / 1021;
+  border-radius: 0.15cqw;
 }
-/* the cut edge of the mount: dark where it faces away from the light, light where it faces it */
 .frame::after {
   content: '';
   position: absolute;
-  inset: 0.6cqw;
+  inset: 0;
   pointer-events: none;
-  box-shadow:
-    inset 0.1cqw 0.1cqw 0 rgb(30 24 28 / 0.28),
-    inset -0.08cqw -0.08cqw 0 rgb(255 255 255 / 0.22);
+  border-radius: 0.15cqw;
+  box-shadow: inset 0 0 0 1px rgb(40 30 36 / 0.1);
 }
 /* the line under the picture: small capitals at the left, what it shows at the right */
 .plate figcaption {
@@ -433,15 +428,10 @@ figure {
   color: var(--dusk);
   background-size: 100% 1px;
 }
-/* mounted like the picture on the other side */
 .qr svg {
   display: block;
   width: 100%;
   height: auto;
-  padding: 1.1cqw;
-  border: 1px solid var(--line);
-  background: #fff;
-  box-shadow: 0 0.7cqw 1.6cqw -1cqw rgb(50 44 40 / 0.4);
   fill: var(--ink);
 }
 .qr figcaption {
