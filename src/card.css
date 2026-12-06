@@ -79,17 +79,28 @@ figure {
   gap: clamp(20px, 4vh, 44px);
   background: radial-gradient(90% 70% at 50% 38%, #faf9f5 0%, var(--page) 62%, #ebe8e1 100%);
 }
-/* (the card arrives by way of this box, not of itself: opacity on the card would press its two
-   sides into one plane, and the back would show as the front seen from behind) */
+/* The card is a thing lying in light: it has thickness, it casts a shadow on the table under it,
+   and both sides darken as they turn away. card.js moves it (it follows the pointer on springs
+   and can be taken hold of and turned over) and each frame sets what follows from its angle:
+   --rx --ry the angle itself, --scale --rise how far it has come up, --dim how dark the sheet is,
+   --gx --glare the band of light on it, and on the box round it --sx --sy --sw --so --spread
+   --blur for the shadow. --u is a hundredth of the card's width, so every measure of the object
+   scales with the card.
+
+   (The card arrives by way of this box, not of itself: opacity on the card would press its two
+   sides into one plane, and the back would show as the front seen from behind.) */
 .tilt {
+  --u: 10px;
+  position: relative;
   width: min(1000px, 100%, (100svh - 150px) * 5 / 3);
-  perspective: 1800px;
+  /* far enough off that the near edge of the turning card does not loom */
+  perspective: calc(var(--u) * 290);
   animation: rise 1.1s var(--ease-out) both;
 }
 
 /* On a phone held upright the card is turned a quarter clockwise and made as large as the screen
    allows: its long side down the screen. The box is given the turned card's footprint by margins
-   (a turned box still takes up its unturned room). */
+   (a turned box still takes up its unturned room), and the shadow still falls down the screen. */
 @media (max-width: 640px) and (orientation: portrait) {
   .stage {
     overflow: hidden;
@@ -98,6 +109,8 @@ figure {
   }
   .tilt {
     --w: min(100svh - 118px, (100vw - 28px) * 5 / 3);
+    --fall-x: 1;
+    --fall-y: 0;
     width: var(--w);
     rotate: 90deg;
     margin: calc(var(--w) * 0.2) calc(var(--w) * -0.2);
@@ -108,8 +121,37 @@ figure {
   }
 }
 
+/* The shadow on the table: a wide soft one and, inside it, a closer darker one. It slides away
+   from the side of the card that rises, spreads and pales as the card comes up, and thins to a
+   line when the card is edge on. */
+.shadow {
+  position: absolute;
+  inset: 3% 2.5%;
+  border-radius: calc(var(--u) * 2);
+  pointer-events: none;
+  background: rgb(54 46 42 / 0.34);
+  opacity: var(--so, 1);
+  filter: blur(calc(var(--u) * var(--blur, 2.6)));
+  transform: translate(
+    calc((var(--fall-x, 0) * 2.4 + var(--sx, 0)) * var(--u)),
+    calc((var(--fall-y, 1) * 2.4 + var(--sy, 0)) * var(--u))
+  );
+  scale: calc(var(--sw, 1) * var(--spread, 1)) var(--spread, 1);
+}
+.shadow--near {
+  inset: 1.5% 1.2%;
+  background: rgb(54 46 42 / 0.3);
+  filter: blur(calc(var(--u) * 0.7));
+  transform: translate(
+    calc((var(--fall-x, 0) * 0.7 + var(--sx, 0) * 0.3) * var(--u)),
+    calc((var(--fall-y, 1) * 0.7 + var(--sy, 0) * 0.3) * var(--u))
+  );
+  scale: var(--sw, 1) 1;
+}
+
 /* the card is never quite still: it drifts a little until the pointer takes hold of it */
 .float {
+  position: relative;
   transform-style: preserve-3d;
   animation: float 11s ease-in-out infinite;
 }
@@ -123,19 +165,20 @@ figure {
 
 /* ── the card: one object with two sides ── */
 .card {
+  --thick: calc(var(--u) * 0.44);
   position: relative;
   aspect-ratio: 5 / 3;
   transform-style: preserve-3d;
-  transform: rotateX(var(--rx, 0deg)) rotateY(calc(var(--ry, 0deg) + var(--turn, 0deg)));
-  transition: transform 1.05s var(--ease-turn);
-  cursor: pointer;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  scale: var(--scale, 1);
+  translate: 0 var(--rise, 0%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.card.is-held {
-  transition-duration: 0.14s;
-  transition-timing-function: linear;
-}
-.card.is-back {
-  --turn: 180deg;
+.card.is-grabbed {
+  cursor: grabbing;
 }
 .face {
   container-type: inline-size;
@@ -144,21 +187,29 @@ figure {
   display: flex;
   flex-direction: column;
   background: var(--paper);
-  border-radius: 1.1cqw;
+  border-radius: 1.2cqw;
   overflow: hidden;
   backface-visibility: hidden;
+  transform: translateZ(calc(var(--thick) / 2));
+  /* a hairline round the sheet, and the light catching its upper edge */
   box-shadow:
-    0 0 0 1px rgb(40 36 30 / 0.07),
-    0 0.16cqw 0 0 #efe9e1,
-    0 0.3cqw 0 0 rgb(166 104 122 / 0.55),
-    0 1px 1px rgb(40 36 30 / 0.05),
-    0 22px 44px -22px rgb(50 44 40 / 0.28),
-    0 60px 110px -50px rgb(50 44 40 / 0.3);
+    0 0 0 1px rgb(40 36 30 / 0.08),
+    inset 0 0.09cqw 0 rgb(255 255 255 / 0.95),
+    inset 0 -0.09cqw 0 rgb(60 50 40 / 0.06);
 }
 .face--back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(calc(var(--thick) / 2));
 }
-/* the tooth of the paper */
+/* The thickness: sheets of the card's core between its two faces, close enough together to read as
+   one edge, and painted the colour of the dusk, as the edges of good cards are. */
+.core {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--u) * 1.2);
+  background: linear-gradient(180deg, #b77a8a, #9b5f71);
+  transform: translateZ(calc(var(--thick) * var(--z)));
+}
+/* the tooth of the paper: grain, the faintest of long fibres, and a little warmth toward the edges */
 .face::before {
   content: '';
   position: absolute;
@@ -166,17 +217,47 @@ figure {
   pointer-events: none;
   opacity: 0.5;
   mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .52 0 0 0 0 .46 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image:
+    radial-gradient(120% 120% at 50% 45%, transparent 60%, rgb(170 150 120 / 0.07) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .58 0 0 0 0 .5 0 0 0 .075 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='360'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .22' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .55 0 0 0 0 .47 .16 0 0 0 -.075'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
 }
-/* light sliding over the paper as the card turns */
+/* a side turned from the light goes dark; edge on, both sides are at their darkest */
+.face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(38 30 34);
+  opacity: var(--dim, 0);
+}
+/* Light on the sheet: a soft pool under the pointer, and a band that crosses the card as it
+   turns, the way light runs over anything flat that is tilted through it. */
 .sheen {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+.sheen::before,
+.sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.sheen::before {
   background: radial-gradient(60% 80% at var(--mx, 30%) var(--my, 0%), rgb(255 255 255 / 0.55), transparent 60%);
   opacity: var(--sheen, 0);
   transition: opacity 0.6s;
-  mix-blend-mode: soft-light;
+}
+.sheen::after {
+  background: linear-gradient(
+    104deg,
+    transparent calc(var(--gx, 22%) - 17%),
+    rgb(255 255 255 / 0.9) var(--gx, 22%),
+    transparent calc(var(--gx, 22%) + 17%)
+  );
+  opacity: var(--glare, 0.1);
 }
 
 /* ── front: a column the width of the picture, the picture, and the words under it ── */
@@ -449,7 +530,10 @@ figure {
   transition: none !important;
 }
 .is-still .bar,
-.is-still .sheen {
+.is-still .sheen,
+.is-still .shadow,
+.is-still .core,
+.is-still .face::after {
   display: none;
 }
 .is-still .stage {
@@ -491,6 +575,8 @@ html.is-still,
   .tilt,
   .card,
   .card *,
+  .face::after,
+  .shadow,
   .float,
   .bar {
     animation: none !important;
