@@ -1,0 +1,76 @@
+# chimneys.ai
+
+chimney 的个人主页，线上地址 <https://chimneys.ai>。单页静态站：Vite + GSAP（ScrollTrigger）+ Lenis，没有框架；
+另有一个 Cloudflare Pages Function 提供 Star 数。
+
+```sh
+npm install
+npm run dev      # 本地预览
+npm run build    # 产物在 dist/
+```
+
+## 部署
+
+Cloudflare Pages 项目 `chimneys-ai`（foxmail 账户），绑定 `chimneys.ai` 和 `www.chimneys.ai`。
+设好 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID` 后：
+
+```sh
+npm run build
+npx wrangler pages deploy dist --project-name chimneys-ai --branch main
+```
+
+要在仓库根目录跑，`functions/` 才会一起上传。
+
+## 改内容
+
+| 想改什么 | 改哪里 |
+| --- | --- |
+| 文案、链接 | `index.html` |
+| 画廊里的图和说明 | `public/shots/`，`index.html` 的 `.shots` |
+| 微信群 / QQ 群二维码 | 换掉 `public/qr-wechat.webp`、`public/qr-qq.webp` |
+| 手机里那段对话 | `index.html` 的 `.p-chat`，节奏在 `src/scenes.js` 的 `phoneScene` |
+| 终端里那段会话 | `index.html` 的 `.term`，节奏在 `src/scenes.js` 的 `terminalScene` |
+| 开场时长、烟的形态 | `src/intro.js`、`src/smoke.js` |
+| 配色、字号、留白 | `src/style.css` 顶部的变量 |
+
+**改了中文文案之后要跑一次 `npm run fonts`。** 朱雀仿宋只保留了页面上出现的字，
+新加的字不在里面会回退成系统字体。这一步需要 `tools/raw/zhuque/ZhuqueFangsong-Regular.ttf`
+（[TrionesType/zhuque](https://github.com/TrionesType/zhuque/releases)，没有进仓库）。
+
+## Star 数
+
+`/api/stars`（`functions/api/stars.js`）在 Cloudflare 边缘向 GitHub API 取两个仓库的 Star 数，缓存十分钟；
+GitHub 不应答时改问 ungh.cc，再不行就用上一次的数字。页面拿不到这个接口时（比如本地开发）
+由浏览器直接问 api.github.com，仍然失败就显示 `index.html` 里 `data-fallback` 的数。
+
+Pages 的出口 IP 是共用的，匿名额度常被别人用完。给项目加一个密钥 `GITHUB_TOKEN`
+（任意令牌，不需要任何权限）就不会再碰到这个限制。
+
+## 调试用的地址参数
+
+- `?intro=0` 跳过开场
+- `?smoke=0.45` 把烟定格在某一刻（0–1）
+
+`node tools/shots.mjs <url> <前缀> --scroll 0,0.3,0.6` 用无头 Edge 按滚动位置截图，
+`--times 800,2500` 按时间截图。
+
+## 素材
+
+- 签名：作者本人的签名，取自 GitHub 主页仓库的 `data/signature.json`（已按落笔顺序切成 90 段），
+  `node tools/sig.mjs` 生成 `src/signature.js`
+- 画廊：dsh-go 和 dsh-TUI 仓库 README 用的实机渲染图
+- 像素鲸鱼 Deepy：dsh-TUI 的终端素材包（`assets/deepy/frames.json`）
+- 滚动场景里的手机和终端界面是按真实界面用 HTML 重画的，不是截图
+- 小屋线稿是手写的 SVG；睡莲、鲸鱼、玫瑰、樱花和麻雀、页脚的日出山丘都是 `src/flora.js` 用色块拼出来的
+- 首屏照片的出场由 `src/impression.js` 现画：从照片取色，按短笔触铺满画布，画完后虚化、对焦成照片（衔接在 `src/main.js` 的 `paintHero`）
+- 水墨的三样（标签前的枯笔、摄影标题后的远山、点击的墨点）靠 `main.js` 里注入的三个 SVG 滤镜
+- 字体：朱雀仿宋、Baskervville、JetBrains Mono（只用在终端里），均为 SIL OFL 1.1
+- 照片：作者本人拍摄，首屏那张来自原图，其余取自 photo.chimney.asia；首屏另有一张 4800 像素的高清版，大屏上加载完后替换
+- DSH-TUI 的五张图（workspace / kernels / launch / sakura / light）由 `node tools/render-tui.mjs` 渲染，
+  画面在 `tools/tui-render.html` 里，按真实界面的字符网格重排，色值取自 dsh-TUI 的 `src/theme.ts`，需要开发服务器在跑。
+  默认透明底、输出到 `public/shots/`；`--only sakura --bg light|dark --round --lang en --out <目录>` 出带底色的版本，
+  dsh-TUI README「主题」一节的四张图就是这样出的
+- 站点图标和分享图：`node tools/icon.mjs && node tools/render-meta.mjs`（图标是签名的前 11 笔，分享图的版式在 `tools/og.html`）
+- Star 数（`functions/api/stars.js`）依次问 GitHub、ungh.cc、GitHub 主页仓库的 `data/stats.json`；
+  主页仓库的首屏和页脚反过来链到本站（它的 `data/config.json` 里的 `site`）
+- 鲸娘的动画是 dsh-TUI 仓库 `assets/whaleGirl` 的逐帧图合成的精灵图（`public/pets/`）

@@ -1,0 +1,14 @@
+{
+  "name": "chimney",
+  "short_name": "chimney",
+  "description": "时代在加速，工具却不必冰冷。DSH Go 与 DSH-TUI 的作者。",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#f3f1ec",
+  "theme_color": "#f3f1ec",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

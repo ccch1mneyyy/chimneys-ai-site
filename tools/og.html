@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- The picture link previews show (1200×630). Photographed by tools/render-meta.mjs. -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face { font-family: Han; src: url('/fonts/zhuque-fangsong.woff2') format('woff2'); }
+      @font-face { font-family: Latin; src: url('/node_modules/@fontsource/baskervville/files/baskervville-latin-400-normal.woff2') format('woff2'); }
+      @font-face { font-family: Latin; font-style: italic; src: url('/node_modules/@fontsource/baskervville/files/baskervville-latin-400-italic.woff2') format('woff2'); }
+      html, body { margin: 0; background: #171614; }
+      .card { position: relative; width: 1200px; height: 630px; overflow: hidden; color: #f3f1ec; font-family: Latin, Han, serif; }
+      .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 46%; }
+      .veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(20 14 24 / .66) 0%, rgb(20 14 24 / .36) 38%, transparent 66%), linear-gradient(0deg, rgb(20 14 24 / .55) 0%, transparent 42%), linear-gradient(180deg, rgb(20 14 24 / .28) 0%, transparent 26%); }
+      .grain { position: absolute; inset: 0; opacity: .14; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+      #sig { position: absolute; left: 72px; top: 148px; width: 420px; height: auto; fill: #f3f1ec; overflow: visible; filter: drop-shadow(0 2px 14px rgb(10 6 14 / .35)); }
+      .top { position: absolute; left: 76px; right: 76px; top: 58px; display: flex; justify-content: space-between; font-size: 19px; letter-spacing: .22em; text-transform: uppercase; opacity: .82; }
+      .line { position: absolute; left: 76px; bottom: 112px; font-size: 36px; line-height: 1.38; letter-spacing: .04em; }
+      .sub { position: absolute; left: 78px; bottom: 62px; font-size: 21px; letter-spacing: .08em; opacity: .78; }
+      .sub i { font-style: italic; }
+      .rule { position: absolute; left: 76px; bottom: 224px; width: 64px; height: 1px; background: #f3f1ec; opacity: .6; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <img src="/photo/dusk-2400.webp" alt="" />
+      <div class="veil"></div>
+      <div class="grain"></div>
+      <div class="top"><span>chimneys.ai</span><span>Craft · Stillness</span></div>
+      <svg id="sig"></svg>
+      <i class="rule"></i>
+      <div class="line">为奔跑的时代，<br />留一点人文底色。</div>
+      <div class="sub">DSH Go · DSH-TUI</div>
+    </div>
+    <script type="module">
+      import { signature } from '/src/signature.js';
+      const svg = document.getElementById('sig');
+      svg.setAttribute('viewBox', `0 0 ${signature.w} ${signature.h}`);
+      for (const [, d] of signature.frames) {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', d);
+        svg.append(p);
+      }
+      await document.fonts.load('36px Han', '为奔跑的时代留一点人文底色');
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+      window.__ready = true;
+    </script>
+  </body>
+</html>

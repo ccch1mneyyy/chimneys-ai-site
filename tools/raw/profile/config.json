@@ -1,0 +1,115 @@
+{
+  "user": "ccch1mneyyy",
+  "name": "Chimney",
+  "timezone": "Asia/Shanghai",
+  "taglineZh": "一个试图用AI做点东西的普通人",
+  "taglineEn": "An ordinary person trying to build things with AI.",
+  "motto": {
+    "text": "Ancora imparo.",
+    "zh": "我仍在学习。"
+  },
+  "now": {
+    "zh": "",
+    "en": "",
+    "autoZh": "最近在改 {repo}。",
+    "autoEn": "Lately: working on {repo}."
+  },
+  "stars": {
+    "caption": "stars on GitHub"
+  },
+  "labels": {
+    "works": {
+      "zh": "做过的东西",
+      "en": "things I've worked on"
+    },
+    "year": {
+      "zh": "这一年",
+      "en": "the past year"
+    },
+    "more": "还有",
+    "merged": "all merged PRs"
+  },
+  "roles": {
+    "author": {
+      "zh": "作者",
+      "en": "author"
+    },
+    "contributor": {
+      "zh": "贡献 {n} 个 PR",
+      "en": "{n} PRs merged"
+    }
+  },
+  "year": {
+    "zh": "一共 {contributions} 次贡献。",
+    "en": "{contributions} contributions in all."
+  },
+  "milestone": "{name} 开坑",
+  "footer": {
+    "quote": "苔花如米小，也学牡丹开。",
+    "caption": "OPEN SOURCE © {year}",
+    "seal": ""
+  },
+  "mascots": {
+    "repo": "ccch1mneyyy/dsh-TUI",
+    "whale": {
+      "frames": "assets/deepy/frames.json",
+      "play": [
+        "idle",
+        "idle",
+        "idle-spout"
+      ],
+      "night": [
+        "sleeping"
+      ]
+    },
+    "girl": {
+      "frames": "assets/whaleGirl/frames.json",
+      "images": "assets/whaleGirl/img",
+      "grid": [
+        69,
+        66
+      ],
+      "play": [
+        "idle"
+      ],
+      "night": [
+        "sleeping"
+      ]
+    }
+  },
+  "works": [
+    {
+      "repo": "ccch1mneyyy/dsh-Go",
+      "zh": "DeepSeek Harness 装进口袋：手机本机运行，也能遥控你的电脑。",
+      "en": "DeepSeek Harness on your phone: runs locally, or remote-controls your computer."
+    },
+    {
+      "repo": "ccch1mneyyy/dsh-TUI",
+      "zh": "DSH 官方首推的 TUI 插件，高性能低占用，带一只像素鲸鱼，npm 一键安装。",
+      "en": "DSH's officially recommended TUI plugin: fast, light, with a pixel whale. One npm command to install."
+    },
+    {
+      "repo": "voyager-crew/voyager",
+      "zh": "Gemini、Claude、ChatGPT、DeepSeek 的增强套件，提示词管理器在任何网站都能用。",
+      "en": "Enhancement suite for Gemini, AI Studio, Claude, ChatGPT & DeepSeek, plus a prompt manager for any website."
+    },
+    {
+      "repo": "Fei-Craft/DS-Bot",
+      "zh": "给 DeepSeek Harness 配一组长期在线的 bot，能互相发消息，也能群聊。",
+      "en": "A team of long-lived bots for DeepSeek Harness, with main bots, bot-to-bot messages and group chats."
+    },
+    {
+      "repo": "T-Auto/dsh-ops",
+      "zh": "DSH 底层操作工具插件，省 token，也省时间。",
+      "en": "A toolkit for low-level operations in DSH that cuts token usage and task time."
+    }
+  ],
+  "more": [
+    "ccch1mneyyy/working-activity",
+    "ccch1mneyyy/pi_pilot",
+    "ccch1mneyyy/dsh-auth",
+    "oh-my-dsh/dsh-plugin-upgrade-skill",
+    "sixtysevenlf/dsh-blender-plugin",
+    "T-Auto/dsh-std"
+  ]
+}

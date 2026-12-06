@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>chimney — 为奔跑的时代，留一点人文底色</title>
+    <meta name="description" content="chimney 的个人主页。为奔跑的时代留一点人文底色——做趁手而有温度的工具，也拍一些安静的照片。" />
+    <meta name="author" content="chimney" />
+    <meta name="theme-color" content="#f3f1ec" />
+    <link rel="canonical" href="https://chimneys.ai/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="chimney" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:url" content="https://chimneys.ai/" />
+    <meta property="og:title" content="chimney — 为奔跑的时代，留一点人文底色" />
+    <meta property="og:description" content="时代在加速，工具却不必冰冷。关于 DSH Go、DSH-TUI，和一些安静的光影。" />
+    <meta property="og:image" content="https://chimneys.ai/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="暮色里的滩涂和一个人的背影，上面是 chimney 的签名" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@cccch1mneyyyy" />
+    <meta name="twitter:title" content="chimney — 为奔跑的时代，留一点人文底色" />
+    <meta name="twitter:description" content="时代在加速，工具却不必冰冷。关于 DSH Go、DSH-TUI，和一些安静的光影。" />
+    <meta name="twitter:image" content="https://chimneys.ai/og.jpg" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"Person","name":"chimney","url":"https://chimneys.ai/","image":"https://chimneys.ai/og.jpg","description":"为奔跑的时代，留一点人文底色。DSH Go 与 DSH-TUI 的作者。","sameAs":["https://github.com/ccch1mneyyy","https://x.com/cccch1mneyyyy","https://b23.tv/9WBns6Y","https://photo.chimney.asia"]}
+    </script>
+    <link rel="preload" href="/photo/dusk-480.webp" as="image" type="image/webp" />
+    <link rel="preload" href="/photo/dusk-2400.webp" as="image" type="image/webp" imagesrcset="/photo/dusk-1280.webp 1280w, /photo/dusk-2400.webp 2400w" imagesizes="100vw" />
+    <link rel="preload" href="/fonts/zhuque-fangsong.woff2?v=85c31dba" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- 开场：签名写出，化成烟 -->
+    <div class="intro" id="intro" aria-hidden="true">
+      <svg class="intro__sig" id="intro-sig"></svg>
+      <span class="intro__meta intro__meta--l mono">chimneys.ai</span>
+      <span class="intro__meta intro__meta--r mono" id="intro-count">000</span>
+    </div>
+    <canvas class="smoke" id="smoke" aria-hidden="true"></canvas>
+
+    <div class="grain" aria-hidden="true"></div>
+    <div class="cursor" id="cursor" aria-hidden="true"><i class="cursor__dot"><span class="cursor__label mono"></span></i></div>
+    <div class="qr-float" id="qr-float" aria-hidden="true"><img alt="" /><span class="mono"></span></div>
+
+    <aside class="toc" id="rail" aria-label="章节">
+      <span class="toc__num" aria-hidden="true"><b id="toc-cur">01</b><i>/</i><em id="toc-all">07</em></span>
+      <ol class="toc__list"></ol>
+    </aside>
+
+    <header class="nav" id="nav">
+      <a class="nav__name" href="#top" data-cursor="grow">chimney</a>
+      <nav class="nav__links mono" aria-label="页内导航">
+        <a href="#work" class="link" data-cursor="grow">作品</a>
+        <a href="#photos" class="link" data-cursor="grow">摄影</a>
+        <a href="#contact" class="link" data-cursor="grow">联系</a>
+        <span class="nav__clock" id="clock" aria-hidden="true">UTC+8 00:00</span>
+      </nav>
+      <i class="progress" id="progress" aria-hidden="true"></i>
+    </header>
+
+    <main id="top">
+      <!-- 01 个人介绍 -->
+      <section class="hero" id="hero">
+        <h1 class="hero__title" data-lines>
+          <span class="line"><span>一个试图用 AI</span></span>
+          <span class="line"><span>做点东西的普通人。</span></span>
+        </h1>
+
+        <div class="hero__aside">
+          <p class="hero__bio" data-fade>我是 chimney，想为奔跑的时代留一点人文底色。</p>
+          <ul class="hero__links mono" data-fade>
+            <li><a class="link" href="https://github.com/ccch1mneyyy" target="_blank" rel="noopener" data-cursor="grow"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>GitHub<i>↗</i></a></li>
+            <li><a class="link" href="https://b23.tv/9WBns6Y" target="_blank" rel="noopener" data-cursor="grow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="13" rx="3.2"/><path d="M8 2.5l3 4M16 2.5l-3 4M9 11.5v2.5M15 11.5v2.5"/></svg>哔哩哔哩<i>↗</i></a></li>
+            <li><a class="link" href="https://x.com/cccch1mneyyyy" target="_blank" rel="noopener" data-cursor="grow"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>X<i>↗</i></a></li>
+          </ul>
+        </div>
+
+        <figure class="photo" id="photo">
+          <div class="photo__frame">
+            <div class="photo__inner">
+              <img src="/photo/dusk-2400.webp" srcset="/photo/dusk-1280.webp 1280w, /photo/dusk-2400.webp 2400w" sizes="100vw" width="2400" height="1021" alt="暮色里的滩涂，一个人的背影，远处有一座亭子" decoding="async" fetchpriority="high" />
+              <canvas id="hero-paint" aria-hidden="true"></canvas>
+            </div>
+          </div>
+          <div class="photo__meter" aria-hidden="true"><i></i></div>
+          <figcaption class="mono"><span id="photo-state">摄影</span><span id="photo-pct">chimney</span></figcaption>
+        </figure>
+      </section>
+
+      <!-- 一段话 -->
+      <section class="about" id="about">
+        <div class="about__flora" data-flora="blossom"></div>
+        <span class="label mono">关于</span>
+        <figure class="about__pic" data-pic>
+          <div class="pic"><img src="/photo/pine.webp" width="1500" height="2667" loading="lazy" decoding="async" alt="雾里的一棵松" /></div>
+          <figcaption class="mono">山水志</figcaption>
+        </figure>
+        <p class="about__text" data-scrub-text data-keep="加速，|冰冷。|用克制与诚意，|给世界|留点余温。">
+          时代在加速，工具却不必冰冷。用克制与诚意，给世界留点余温。
+        </p>
+        <dl class="about__facts">
+          <div>
+            <dt><span data-star="go" data-fallback="38836">38.8k</span></dt>
+            <dd class="mono">DSH Go · GitHub Star</dd>
+          </div>
+          <div>
+            <dt><span data-star="tui" data-fallback="8724">8.7k</span></dt>
+            <dd class="mono">DSH-TUI · GitHub Star</dd>
+          </div>
+          <div>
+            <dt><span class="about__no">No.</span>1</dt>
+            <dd class="mono">Trendshift 全语言日榜 · 2026.10.30</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div id="work"></div>
+
+      <!-- 02 DSH Go -->
+      <section class="work work--go" id="go">
+        <div class="work__stage">
+          <header class="work__head">
+            <img class="work__logo" src="/logo-go.svg" width="72" height="72" alt="DSH Go 的图标" />
+            <span class="label mono">01 / 02 — 手机</span>
+            <h2 class="work__title" data-lines><span class="line"><span>DSH Go</span></span></h2>
+            <p class="work__tag" data-lines><span class="line"><span>把 DeepSeek Harness 装进口袋。</span></span></p>
+            <div class="work__links">
+              <a class="btn btn--gh" href="https://github.com/ccch1mneyyy/dsh-go" target="_blank" rel="noopener" data-magnetic data-cursor="hide" aria-label="dsh-go 的 GitHub 仓库"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><span>GitHub</span><em><svg class="btn__star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .9l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 11.9l-4.3 2.4.9-4.9L1 6l4.9-.6z"/></svg><b data-star="go" data-fallback="38836">38.8k</b></em><i>↗</i></a>
+              <a class="link mono" href="https://go.chimneys.ai" target="_blank" rel="noopener" data-cursor="grow">go.chimneys.ai<i>↗</i></a>
+            </div>
+          </header>
+
+          <div class="phone-wrap">
+            <div class="phone-glow"></div>
+            <div class="phone" id="phone">
+              <div class="phone__frame">
+                <div class="phone__screen">
+                  <div class="p-status"><span>20:16</span><i class="p-cam"></i><span class="p-status__r"><i class="p-wifi"></i><i class="p-batt"></i></span></div>
+                  <div class="p-bar">
+                    <span class="p-pill p-pill--icon"><i class="p-burger"></i></span>
+                    <span class="p-pill p-pill--title"><b>10 月花销表</b><small><i class="p-dot"></i><em id="p-state">本机</em></small></span>
+                    <span class="p-pill p-pill--model"><i class="p-spark"></i>V4 Pro · 高</span>
+                    <span class="p-pill p-pill--icon"><i class="p-edit"></i></span>
+                  </div>
+                  <div class="p-chat" id="p-chat">
+                    <div class="p-user" data-p="user">把这个月的花销做成表和图，按类别汇总。</div>
+                    <ol class="p-steps" id="p-steps">
+                      <li data-p="step"><i class="p-ic p-ic--think"></i>思考 · 账单是 CSV，先读它再按类别汇总</li>
+                      <li data-p="step"><i class="p-ic p-ic--file"></i>读取 · <code>账单-10月.csv</code></li>
+                      <li data-p="step"><i class="p-ic p-ic--run"></i>运行 · <code>python3 make_sheet.py</code></li>
+                      <li data-p="step"><i class="p-ic p-ic--think"></i>思考 · 再画每日累计趋势</li>
+                      <li data-p="step"><i class="p-ic p-ic--run"></i>运行 · <code>python3 make_chart.py</code></li>
+                    </ol>
+                    <div class="p-done" data-p="done"><i class="p-ic p-ic--ok"></i>已完成 · 3 次工具调用 · 1 条消息</div>
+                    <div class="p-answer" id="p-answer">
+                      <p data-p="ans">做好了。10 月一共花了 <b>¥6,842</b>：</p>
+                      <ul>
+                        <li data-p="ans"><b>房租</b> ¥3,200，占 46.8%</li>
+                        <li data-p="ans"><b>餐饮</b> ¥1,486，比 9 月多 12%</li>
+                        <li data-p="ans"><b>交通</b> ¥612，以通勤为主</li>
+                      </ul>
+                      <p data-p="ans">表格和每日趋势图都在下面，点开就能看。</p>
+                    </div>
+                    <div class="p-files" data-p="files">
+                      <div class="p-files__h"><i class="p-ic p-ic--box"></i>交付了 2 个文件</div>
+                      <div class="p-file"><i class="p-file__ic p-file__ic--xls"></i><span><b>10月花销表.xlsx</b><small>按类别汇总 · 3 个工作表</small></span></div>
+                      <div class="p-file"><i class="p-file__ic p-file__ic--png"></i><span><b>10月花销趋势.png</b><small>每日累计花销</small></span></div>
+                    </div>
+                  </div>
+                  <canvas class="p-pet" id="p-pet" width="42" height="30"></canvas>
+                  <div class="p-composer"><i class="p-plus"></i><span id="p-hint">给 DSH 发消息…</span><i class="p-send" id="p-send"></i></div>
+                  <i class="p-home"></i>
+                  <i class="phone__glare"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ol class="beats" id="go-beats">
+            <li class="is-on"><span class="mono">本机运行</span><p>自带完整 Linux 环境，免 Root，免 Termux。</p></li>
+            <li><span class="mono">远程接力</span><p>电脑上做到一半的会话，出门接着推。</p></li>
+            <li><span class="mono">像素伙伴</span><p>Deepy 和鲸娘在角落陪你，随任务换神态。</p></li>
+          </ol>
+          <i class="work__progress" aria-hidden="true"><b></b></i>
+        </div>
+
+        <div class="shots">
+          <div class="shots__head"><span class="label mono">更多画面</span><span class="shots__hint mono">拖动 <i>→</i></span></div>
+          <div class="shots__track" data-cursor="drag">
+            <figure>
+              <div class="shots__img"><img src="/shots/go-remote.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="DSH Go 的本机对话、切换主机面板和电脑上的对话" draggable="false" /></div>
+              <figcaption><b>本机与远端自由切换</b><span>手机里独立运行，也能随时连回电脑，把同一件事接着做完。</span></figcaption>
+            </figure>
+            <figure>
+              <div class="shots__img"><img src="/shots/go-steer.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="生成中排队一条消息；完成后过程折叠成一行" draggable="false" /></div>
+              <figcaption><b>随时插话，过程自动收起</b><span>生成中途可以直接补充要求；完成后，中间步骤自动折成一行。</span></figcaption>
+            </figure>
+            <figure>
+              <div class="shots__img"><img src="/shots/go-phone.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="DSH Go 的手机操控界面" draggable="false" /></div>
+              <figcaption><b>手机操控，分寸由你</b><span>能看懂屏幕并替你操作，三档确认机制，把控制权留在手里。</span></figcaption>
+            </figure>
+            <figure>
+              <div class="shots__img"><img src="/shots/go-share.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="分享卡、对话回放和分享链接" draggable="false" /></div>
+              <figcaption><b>把一段对话好好分享出去</b><span>单条回复做成卡片，整段过程生成回放链接，在浏览器里就能完整重看。</span></figcaption>
+            </figure>
+            <figure>
+              <div class="shots__img"><img src="/shots/go-theme.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="主题设置页和两套配色下的对话" draggable="false" /></div>
+              <figcaption><b>随心配色</b><span>六套内置主题，也可以跟随壁纸取色，或者挑一个自己喜欢的颜色。</span></figcaption>
+            </figure>
+            <figure>
+              <div class="shots__img"><img src="/shots/go-adaptive.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="横屏手机和平板上的 DSH Go" draggable="false" /></div>
+              <figcaption><b>横屏与平板</b><span>大屏下侧栏常驻、正文居中，留出舒展的阅读和输入空间。</span></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <footer class="work__foot">
+          <p class="work__note mono">Android 8+ · AGPL-3.0 · 非 DeepSeek 官方应用</p>
+          <div class="work__cta">
+            <a class="btn" href="https://go.chimneys.ai" target="_blank" rel="noopener" data-magnetic data-cursor="hide"><span>go.chimneys.ai</span><i>↗</i></a>
+            <a class="btn btn--ghost" href="https://github.com/ccch1mneyyy/dsh-go" target="_blank" rel="noopener" data-magnetic data-cursor="hide"><span>GitHub</span><i>↗</i></a>
+            <a class="btn btn--ghost" href="https://go.chimneys.ai/download" target="_blank" rel="noopener" data-magnetic data-cursor="hide"><span>下载</span><i>↓</i></a>
+          </div>
+        </footer>
+      </section>
+
+      <!-- 03 DSH-TUI -->
+      <section class="work work--tui" id="tui">
+        <div class="work__stage">
+          <header class="work__head">
+            <img class="work__logo work__logo--px" src="/mark-tui.png" width="394" height="387" alt="DSH-TUI 的像素鲸娘" />
+            <span class="label mono">02 / 02 — 终端</span>
+            <h2 class="work__title" data-lines><span class="line"><span>DSH-TUI</span></span></h2>
+            <p class="work__tag" data-lines><span class="line"><span>把终端做成一方安静趁手的工作台。</span></span></p>
+            <div class="work__links">
+              <a class="btn btn--gh" href="https://github.com/ccch1mneyyy/dsh-TUI" target="_blank" rel="noopener" data-magnetic data-cursor="hide" aria-label="dsh-TUI 的 GitHub 仓库"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><span>GitHub</span><em><svg class="btn__star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .9l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 11.9l-4.3 2.4.9-4.9L1 6l4.9-.6z"/></svg><b data-star="tui" data-fallback="8724">8.7k</b></em><i>↗</i></a>
+              <a class="link mono" href="https://tui.chimneys.ai" target="_blank" rel="noopener" data-cursor="grow">tui.chimneys.ai<i>↗</i></a>
+            </div>
+          </header>
+
+          <div class="term-wrap">
+            <div class="term" id="term">
+              <div class="term__bar"><i></i><i></i><i></i><span>dsh-tui · ~/projects/app [main]</span><em><b></b>DSH · v0.20.2</em></div>
+              <div class="term__body">
+                <div class="term__main" id="term-main">
+                  <div class="t-banner" data-t="0">
+                    <canvas class="t-whale" id="t-whale" width="42" height="30"></canvas>
+                    <div class="t-banner__r">
+                      <div class="t-ver"><b>✦ dsh-TUI</b> v0.20.2</div>
+                      <canvas class="t-logo" id="t-logo" width="58" height="13" aria-label="DEEPSEEK HARNESS"></canvas>
+                      <div class="t-meta"><b>deepseek-v4</b> · Max effort</div>
+                    </div>
+                  </div>
+                  <div class="t-line t-prompt" data-t="type"><b>›</b> <span id="t-typed" data-text="把重试退避改成上限受控的指数退避 + 抖动，补结构化日志并跑单测"></span><i class="t-caret"></i></div>
+                  <div class="t-line t-dim t-it" data-t="1">⚓ 思考 · 2s （ctrl+o 展开）</div>
+                  <div class="t-block" data-t="2">
+                    <div class="t-line"><b class="t-c-cyan">• src/net/retry.ts</b> <span class="t-dim">· 1s　(+4 −2)</span></div>
+                    <div class="t-diff">
+                      <div class="t-diff__l">
+                        <div class="t-del" data-t="d"><span>18 −</span><em>const</em> delay = <u>1000</u></div>
+                        <div data-t="d">&nbsp;</div>
+                        <div data-t="d">&nbsp;</div>
+                        <div data-t="d"><span>19&nbsp;&nbsp;</span><em>await</em> sleep(delay)</div>
+                        <div class="t-del" data-t="d"><span>20 −</span><em>return</em> retry(fn, <u>left − 1</u>)</div>
+                      </div>
+                      <div class="t-diff__r">
+                        <div class="t-add" data-t="d"><span>18 +</span><em>const</em> base = <s>Math</s>.min(cap, <u>200</u> &lt;&lt; k)</div>
+                        <div class="t-add" data-t="d"><span>19 +</span><em>const</em> delay = base + jitter(<u>120</u>)</div>
+                        <div class="t-add" data-t="d"><span>20 +</span>log.warn({ k, delay, code })</div>
+                        <div data-t="d"><span>21&nbsp;&nbsp;</span><em>await</em> sleep(delay)</div>
+                        <div class="t-add" data-t="d"><span>22 +</span><em>return</em> retry(fn, <u>k + 1</u>)</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="t-block" data-t="3">
+                    <div class="t-line"><b class="t-c-cyan">• Bash</b>(pnpm test retry.test.ts) <span class="t-dim">· 1s</span></div>
+                    <div class="t-line t-sub" data-t="d">✓ exponential backoff caps at cap (4ms)</div>
+                    <div class="t-line t-sub" data-t="d">✓ emits structured warning on STREAM_CLOSED (2ms)</div>
+                    <div class="t-line t-sub" data-t="d"><b>Tests: 14 passed</b>, 14 total (0.62s)</div>
+                  </div>
+                  <div class="t-line" data-t="4"><b>●</b> 已更新 <span class="t-c-blue">src/net/retry.ts</span>：上限受控的指数退避加随机抖动，重试前输出结构化日志。14 项单元测试全部通过。</div>
+                  <div class="t-status">
+                    <div class="t-ctx"><i id="t-ctx"></i></div>
+                    <div class="t-status__row"><span>deepseek-v4 · <b class="t-c-green"><i class="t-tps" id="t-tps"></i><em id="t-tpsn">0</em> tps</b> · max · app</span><span>ctx <em id="t-ctxn">12</em>%</span></div>
+                  </div>
+                </div>
+                <aside class="term__side" id="term-side">
+                  <div class="t-tabs"><span>#</span><span>⚙</span><span>♥</span><b>代理</b><span>≡</span><span>ⓘ</span></div>
+                  <div class="t-line t-dim"><b class="t-c-blue" id="t-run">0</b> 运行中 · <b class="t-c-blue" id="t-idle">3</b> 空闲 · 任务 <em id="t-task">0</em>/5</div>
+                  <div class="t-line t-dim">成员</div>
+                  <div class="t-member" data-m="reviewer"><i></i><b>reviewer</b><em>空闲</em><small>deepseek-v4 · max</small></div>
+                  <div class="t-member" data-m="tester"><i></i><b>tester</b><em>空闲</em><small>deepseek-v4 · high</small></div>
+                  <div class="t-member" data-m="scribe"><i></i><b>scribe</b><em>空闲</em><small>deepseek-v4 · high</small></div>
+                  <div class="t-line t-dim t-gap">任务板</div>
+                  <ul class="t-tasks" id="t-tasks">
+                    <li>指数退避 + 抖动改造<em>@lead</em></li>
+                    <li>补全 14 项重试单测<em>@tester</em></li>
+                    <li>审查 AbortSignal 边界<em>@reviewer</em></li>
+                    <li>校验结构化日志字段<em>@tester</em></li>
+                    <li>同步变更日志与文档<em>@scribe</em></li>
+                  </ul>
+                </aside>
+              </div>
+            </div>
+          </div>
+
+          <ol class="beats beats--row" id="tui-beats">
+            <li class="is-on"><span class="mono">分屏工作台</span><p>流式思考、双栏 Diff、可调侧栏，同屏不乱。</p></li>
+            <li><span class="mono">三个内核</span><p>DSH、Claude、Codex，共用一套界面。</p></li>
+            <li><span class="mono">像素鲸鱼</span><p>Deepy 随任务换神态，点它也会回应。</p></li>
+          </ol>
+          <i class="work__progress" aria-hidden="true"><b></b></i>
+        </div>
+
+        <div class="views" id="tui-views">
+          <div class="views__side">
+            <span class="label mono">更多画面</span>
+            <ol class="views__list">
+              <li class="is-on"><button type="button" data-cursor="grow" aria-current="true"><i class="mono">01</i><b>分屏工作台</b><span><span>对话与双栏 Diff 并排展开，上下文和速率一眼可见，原生画在终端里。</span></span><em aria-hidden="true"></em></button></li>
+              <li><button type="button" data-cursor="grow"><i class="mono">02</i><b>三个内核</b><span><span>一条 /kernel 在 DSH、Claude 和 Codex 间切换，配色和伙伴也跟着换。</span></span><em aria-hidden="true"></em></button></li>
+              <li><button type="button" data-cursor="grow"><i class="mono">03</i><b>随终端明暗</b><span><span>自动适配终端背景，深浅自己切换。</span></span><em aria-hidden="true"></em></button></li>
+              <li><button type="button" data-cursor="grow"><i class="mono">04</i><b>雾蓝与樱</b><span><span>雾蓝与樱两套色系，各有深浅与 ANSI 回退。</span></span><em aria-hidden="true"></em></button></li>
+              <li><button type="button" data-cursor="grow"><i class="mono">05</i><b>侧栏面板</b><span><span>Ctrl+B 展开九个内置面板，用量与代理状态都在手边。</span></span><em aria-hidden="true"></em></button></li>
+            </ol>
+          </div>
+          <div class="views__stage" data-cursor="next">
+            <div class="views__inner">
+              <figure class="is-on"><img src="/shots/tui-workspace.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="DSH-TUI 的分屏工作台：像素鲸鱼、分栏 Diff、测试结果，右侧是代理面板" draggable="false" /></figure>
+              <figure><img src="/shots/tui-kernels.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="三个终端窗口：Claude 陶土橙、DeepSeek 雾蓝、Codex 薰衣草紫" draggable="false" /></figure>
+              <figure><img src="/shots/tui-launch.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="浅色和深色两个启动页窗口：像素鲸鱼、DEEPSEEK HARNESS 字样和输入框" draggable="false" /></figure>
+              <figure><img src="/shots/tui-sakura.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="樱族主题的两个窗口：昼和夜" draggable="false" /></figure>
+              <figure><img src="/shots/tui-light.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="浅色主题下的分屏：右侧是信息栏，列着模型、上下文、缓存命中和消耗" draggable="false" /></figure>
+            </div>
+          </div>
+        </div>
+
+        <div class="pets" id="pets">
+          <div class="pets__stage">
+            <span class="label mono">像素伙伴</span>
+            <div class="pets__pair">
+              <canvas id="pet-deepy" aria-label="Deepy"></canvas>
+              <div class="pets__girl" id="pet-girl" role="img" aria-label="鲸娘"></div>
+            </div>
+            <div class="pets__now"><b id="pet-title">待机</b><span id="pet-key">idle</span></div>
+            <p>命令行不必总是冷冰冰的。Deepy 和鲸娘有二十种状态，随任务起伏悄悄变化。</p>
+          </div>
+          <ul class="pets__grid" id="pets-grid"></ul>
+        </div>
+
+        <footer class="work__foot">
+          <p class="work__note mono">Windows · macOS · Linux · MIT</p>
+          <div class="work__cta">
+            <a class="btn" href="https://tui.chimneys.ai" target="_blank" rel="noopener" data-magnetic data-cursor="hide"><span>tui.chimneys.ai</span><i>↗</i></a>
+            <a class="btn btn--ghost" href="https://github.com/ccch1mneyyy/dsh-TUI" target="_blank" rel="noopener" data-magnetic data-cursor="hide"><span>GitHub</span><i>↗</i></a>
+            <button class="btn btn--ghost btn--copy" type="button" data-copy="npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui" data-magnetic data-cursor="hide"><span>npm i -g dsh-tui</span><i>⧉</i></button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- 水面：一朵睡莲隔开作品和照片 -->
+      <div class="divider" data-flora="lily"></div>
+
+      <!-- 摄影 -->
+      <section class="gallery" id="photos">
+        <div class="gallery__head">
+          <span class="label mono">摄影</span>
+          <p class="gallery__lead">替快进的时间按下暂停。</p>
+          <a class="btn btn--ghost" href="https://photo.chimney.asia" target="_blank" rel="noopener" data-cursor="hide"><span>photo.chimney.asia</span><i>↗</i></a>
+        </div>
+        <div class="reel" id="reel" data-cursor="drag">
+          <figure data-album="山水志" data-note="云深栈道"><img src="/photo/mist.webp" width="2200" height="1650" loading="lazy" decoding="async" alt="云雾里的山峰和栈道，黑白" draggable="false" /></figure>
+          <figure data-album="朱墙深深" data-note="角楼"><img src="/photo/tower.webp" width="1500" height="1500" loading="lazy" decoding="async" alt="暮色里的角楼和护城河" draggable="false" /></figure>
+          <figure data-album="山水志" data-note="岭上湖光"><img src="/photo/lake.webp" width="2600" height="1200" loading="lazy" decoding="async" alt="夕阳下群山环抱的湖" draggable="false" /></figure>
+          <figure data-album="海在蓝调时" data-note="泊船"><img src="/photo/boat.webp" width="1500" height="1000" loading="lazy" decoding="async" alt="青绿色水面上的一条小船" draggable="false" /></figure>
+          <figure data-album="海在蓝调时" data-note="夜港"><img src="/photo/harbor.webp" width="2265" height="1300" loading="lazy" decoding="async" alt="入夜的港口和水面上的灯影" draggable="false" /></figure>
+          <figure data-album="海在蓝调时" data-note="银河"><img src="/photo/stars.webp" width="1500" height="1000" loading="lazy" decoding="async" alt="岩石上方的银河" draggable="false" /></figure>
+          <figure data-album="朱墙深深" data-note="宫檐晚霞"><img src="/photo/roof.webp" width="1500" height="880" loading="lazy" decoding="async" alt="晚霞下的宫殿屋顶" draggable="false" /></figure>
+          <figure data-album="海在蓝调时" data-note="入夜前"><img src="/photo/sea.webp" width="1500" height="638" loading="lazy" decoding="async" alt="入夜前的海面和天空" draggable="false" /></figure>
+        </div>
+        <div class="reel__foot">
+          <div class="reel__cap"><i class="mono" id="reel-idx">01 / 08</i><b id="reel-album"></b><span id="reel-note"></span></div>
+          <div class="reel__nav"><button type="button" data-dir="-1" aria-label="上一张" data-cursor="grow">←</button><button type="button" data-dir="1" aria-label="下一张" data-cursor="grow">→</button></div>
+        </div>
+        <div class="shots__meter" id="reel-meter"><i></i></div>
+      </section>
+
+      <!-- 04 联系 -->
+      <section class="contact" id="contact">
+        <span class="label mono">Contact</span>
+        <h2 class="contact__title" data-lines><span class="line"><span>联系</span></span></h2>
+        <svg class="contact__art" id="house" data-cursor="grow" viewBox="0 0 360 344" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <g class="house__smoke">
+            <path d="M234 100C234 84 218 80 221 64C224 48 246 48 243 30C241 18 227 14 230 0" />
+            <path d="M241 98C243 86 256 84 254 70C252 58 240 56 244 42" />
+            <path d="M227 100C225 90 213 88 215 75" />
+          </g>
+          <rect class="house__glow" x="112" y="232" width="30" height="34" />
+          <rect class="house__glow" x="218" y="232" width="30" height="34" />
+          <g class="house__lines">
+            <path d="M8 306H128M140 306H352" />
+            <path d="M70 206L180 118L290 206" />
+            <path d="M92 190V306M268 190V306" />
+            <path d="M222 152V112H246V171" />
+            <path d="M216 112H252M219 106H249M219 106V112M249 106V112" />
+            <path d="M168 306V264A12 12 0 0 1 192 264V306" />
+            <path d="M112 232H142V266H112ZM218 232H248V266H218Z" />
+            <path d="M44 306V262M44 214L27 250H61ZM44 236L23 278H65Z" />
+          </g>
+          <g class="house__lines house__fine">
+            <path d="M84 204L180 127L276 204" />
+            <path d="M222 126H246M222 140H246M234 112V126M228 126V140M240 126V140M232 140V154" />
+            <path d="M127 232V266M112 249H142M233 232V266M218 249H248M108 270H146M214 270H252" />
+            <path d="M180 252V306M186 286V286.5" />
+            <path d="M171 170A9 9 0 1 0 189 170A9 9 0 1 0 171 170M180 161V179M171 170H189" />
+            <path d="M172 306C168 318 152 322 142 336M192 306C190 320 178 327 172 340" />
+            <path d="M296 306L300 298M304 306L306 300M312 306L318 297M74 306L78 299M82 306L84 301" />
+            <path d="M320 70A15 15 0 1 0 334 92A12 12 0 1 1 320 70" />
+          </g>
+        </svg>
+        <ul class="rows" id="rows">
+          <li><a href="https://github.com/ccch1mneyyy" target="_blank" rel="noopener" data-cursor="grow"><span class="rows__k">GitHub</span><span class="rows__v mono"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>@ccch1mneyyy</span><i>↗</i></a></li>
+          <li><a href="https://b23.tv/9WBns6Y" target="_blank" rel="noopener" data-cursor="grow"><span class="rows__k">哔哩哔哩</span><span class="rows__v mono"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="13" rx="3.2"/><path d="M8 2.5l3 4M16 2.5l-3 4M9 11.5v2.5M15 11.5v2.5"/></svg>ccchimneyyy</span><i>↗</i></a></li>
+          <li><a href="https://x.com/cccch1mneyyyy" target="_blank" rel="noopener" data-cursor="grow"><span class="rows__k">X</span><span class="rows__v mono"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>@cccch1mneyyyy</span><i>↗</i></a></li>
+          <li><a href="https://qm.qq.com/q/OEy2RqZnqY" target="_blank" rel="noopener" data-qr="/qr-qq.webp" data-qr-note="QQ 群 1132118290" data-cursor="hide"><span class="rows__k">QQ 群</span><span class="rows__v mono"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c0-3.2 2.7-5.3 6-5.3s6 2.100 6 5.300M15.500 5.200a3 3 0 0 1 0 5.700M17.500 14.600c2.100.6 3.500 2.300 3.500 4.900"/></svg>1132118290</span><i>↗</i></a></li>
+          <li><button type="button" data-qr="/qr-wechat.webp" data-qr-note="微信群 · 每周更新" data-cursor="hide"><span class="rows__k">微信群</span><span class="rows__v mono"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 4C5.900 4 3 6.400 3 9.400c0 1.700.9 3.200 2.300 4.200L4.700 16l2.700-1.300c.5.100 1 .200 1.600.300"/><path d="M21 14.600c0-2.500-2.500-4.600-5.500-4.600S10 12.100 10 14.600s2.500 4.600 5.500 4.600c.6 0 1.200-.100 1.700-.200l2.300 1.200-.500-2.200c1.200-.800 2-2 2-3.400z"/></svg>二维码每周更新，过期请加 QQ 群</span><i>＋</i></button></li>
+          <li><a href="https://forum.chimneys.ai" target="_blank" rel="noopener" data-cursor="grow"><span class="rows__k">论坛</span><span class="rows__v mono"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11.500H9.500L4 20.500z"/><path d="M8 9.200h8M8 12.500h5"/></svg>forum.chimneys.ai</span><i>↗</i></a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot" id="foot">
+      <div class="foot__flora" data-flora="rose"></div>
+      <p class="foot__quote">苔花如米小，也学牡丹开。</p>
+      <svg class="foot__sig" id="foot-sig" role="img" aria-label="chimney 的签名"></svg>
+      <div class="foot__row mono">
+        <span>© 2026 chimney</span>
+        <span class="foot__motto"><em>Ancora imparo.</em>我仍在学习。</span>
+        <a href="#top" class="link" data-cursor="grow">回到顶部 ↑</a>
+      </div>
+      <div class="foot__ridge" data-flora="ridge"></div>
+    </footer>
+
+    <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

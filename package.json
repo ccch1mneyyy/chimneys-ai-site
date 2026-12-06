@@ -1,0 +1,25 @@
+{
+  "name": "chimneys-ai",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "fonts": "node tools/subset-fonts.mjs",
+    "shots": "node tools/shots.mjs"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.30"
+  },
+  "devDependencies": {
+    "@fontsource/baskervville": "^5.3.0",
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "puppeteer-core": "^25.19.0",
+    "subset-font": "^2.10.0",
+    "vite": "^8.4.1"
+  }
+}

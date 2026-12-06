@@ -1,0 +1,327 @@
+<!doctype html>
+<!-- Stage for the DSH-TUI pictures. Served by the dev server
+     (http://127.0.0.1:5199/tools/tui-render.html?scene=N[&bg=light|dark]) and photographed by
+     tools/render-tui.mjs at 2400×1600. Windows are drawn flat and front-on, on a transparent
+     ground, so they can sit straight on the page. Layout follows the real TUI frames in the
+     DSH-TUI README: a strict cell grid (one column = 1ch, one row = 1.2em, CJK = two columns),
+     colours from src/theme.ts. -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face { font-family: Mono; src: url('/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2') format('woff2'); font-weight: 400; }
+      @font-face { font-family: Mono; src: url('/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+      @font-face { font-family: Mono; src: url('/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: transparent; }
+      .stage { position: relative; width: 2400px; height: 1600px; overflow: hidden; display: none; }
+      .stage.is-on { display: block; }
+      body.bg-light .stage { background: radial-gradient(120% 90% at 20% 0%, #ffffff 0%, #f1f3f9 55%, #e6e9f2 100%); }
+      body.bg-dark .stage { background: radial-gradient(120% 90% at 20% 0%, #1c2338 0%, #0d111c 55%, #07090f 100%); }
+      body.round .stage { border-radius: 44px; }
+
+      /* ── a terminal window ── */
+      .win {
+        --bg: #10141d; --fg: #e8e6e0; --hi: #ffffff; --dim: #8d95a6; --sub: #5e6673; --line: #2a3140;
+        --accent: #7da1de; --soft: #abc2ec; --green: #82b89d; --amber: #d8b270; --rose: #da8a93; --violet: #b3a0d4;
+        --prompt: #f0884d; --add: #27392c; --del: #3e2a2c; --card: #1a202c; --num: #dba36b; --fn: #8fd0e6;
+        --chrome: #151a25; --edge: rgb(255 255 255 / .1);
+        --shadow: 0 0 0 1.5px var(--edge), 0 70px 130px -50px rgb(18 22 40 / .55), 0 30px 60px -30px rgb(18 22 40 / .45);
+        position: absolute; display: flex; flex-direction: column;
+        background: var(--bg); color: var(--fg); border-radius: 26px; overflow: hidden;
+        font: 400 var(--fs, 28px)/1.2 Mono, 'Microsoft YaHei', monospace; white-space: normal;
+        font-variant-ligatures: none; box-shadow: var(--shadow);
+      }
+      .win.light { --bg: #fdfdfe; --fg: #343945; --hi: #1c2030; --dim: #8991a0; --sub: #a6adba; --line: #dfe3ec; --accent: #3f6cc4; --soft: #abc2ec; --green: #4e9675; --amber: #c08a3e; --rose: #c65d6b; --violet: #9b86b8; --prompt: #d9632b; --add: #dcebdd; --del: #f2dede; --card: #f5f6f9; --num: #b9722c; --fn: #2f7f9c; --chrome: #f4f5f8; --edge: rgb(30 40 80 / .12);
+        --shadow: 0 0 0 1.5px var(--edge), 0 70px 130px -50px rgb(40 48 90 / .38), 0 30px 60px -30px rgb(40 48 90 / .28); }
+      .win.claude { --bg: #fbf5ec; --fg: #3d302a; --hi: #1f1612; --dim: #a08f84; --sub: #c2b3a8; --line: #ecdfd0; --accent: #c8683f; --soft: #e4a98c; --prompt: #3f6cc4; --card: #f4ebdf; --chrome: #f6eee3; --num: #b9722c; --fn: #b05a30; }
+      .win.codex { --bg: #f9f7fe; --fg: #332c48; --hi: #1a1530; --dim: #948cae; --sub: #b9b2cf; --line: #e6e0f4; --accent: #7355cf; --soft: #b9a8ec; --prompt: #b67f1e; --card: #f1edfa; --chrome: #f3f0fb; --num: #b9722c; --fn: #5b46b0; }
+      .win.pink-night { --bg: #1b1318; --fg: #f0e4e9; --hi: #ffffff; --dim: #a8929c; --sub: #77646d; --line: #3a2a32; --accent: #f27ba6; --soft: #f2a0bf; --green: #8fc9a4; --amber: #e3b56c; --rose: #e66a6a; --violet: #b598d9; --prompt: #f27ba6; --add: #2e3a2f; --del: #402a31; --card: #261c22; --num: #e3b56c; --fn: #f2a0bf; --chrome: #21171d; }
+      .win.pink-day { --bg: #fdf7f9; --fg: #3d2b33; --hi: #24161d; --dim: #9a8790; --sub: #b3a3ac; --line: #f1d9e2; --accent: #d5517f; --soft: #efc4d4; --green: #3e9468; --amber: #b97f2e; --rose: #c24d5c; --violet: #8f6bac; --prompt: #d5517f; --add: #dff0e2; --del: #f7e0e4; --card: #f9ecf1; --num: #b97f2e; --fn: #c05c7e; --chrome: #f9eef2; --edge: rgb(110 40 70 / .13);
+        --shadow: 0 0 0 1.5px var(--edge), 0 70px 130px -50px rgb(90 40 60 / .34), 0 30px 60px -30px rgb(90 40 60 / .24); }
+
+      .bar { white-space: pre; flex: none; height: 2.6em; display: flex; align-items: center; gap: .62em; padding: 0 1.1em; background: var(--chrome); border-bottom: 1.5px solid var(--line); color: var(--dim); font-size: .82em; }
+      .bar u { width: .92em; height: .92em; border-radius: 50%; background: #ff5f57; }
+      .bar u:nth-child(2) { background: #febc2e; } .bar u:nth-child(3) { background: #28c840; }
+      .bar span { flex: 1; text-align: center; padding-right: 2em; }
+      .bar em { font-style: normal; display: flex; align-items: center; gap: .6em; letter-spacing: .04em; }
+      .bar em::before { content: ''; width: .55em; height: .55em; border-radius: 50%; background: var(--accent); }
+      .body { flex: 1; min-height: 0; display: flex; }
+      .main { flex: 1; min-width: 0; padding: 1.2em 2ch .6em; display: flex; flex-direction: column; }
+      .side { flex: none; width: var(--side, 38ch); border-left: 1.5px solid var(--line); padding: 1.2em 2ch .6em; display: flex; flex-direction: column; }
+      .r { height: 1.2em; white-space: pre; display: flex; justify-content: space-between; overflow: hidden; }
+      .w { display: inline-block; width: 2ch; text-align: center; font-family: 'Microsoft YaHei', sans-serif; font-size: .93em; line-height: 1; }
+      b { font-weight: 700; color: var(--hi); } .dim { color: var(--dim); } .sub { color: var(--sub); } .it { font-style: italic; }
+      .ac { color: var(--accent); } .so { color: var(--soft); } .gr { color: var(--green); } .am { color: var(--amber); } .ro { color: var(--rose); } .vi { color: var(--violet); } .fn { color: var(--fn); } .nu { color: var(--num); } .hi { color: var(--hi); }
+      .prompt { color: var(--prompt); font-weight: 700; }
+      .card { background: var(--card); margin: 0 -1ch; padding: 0 1ch; }
+      .del { background: var(--del); } .add { background: var(--add); }
+      .head { display: flex; gap: 3ch; padding: 0 0 .5em 2ch; align-items: center; }
+      .head .logo { margin: .25em 0 .3em; }
+      .head .pet { flex: none; align-self: center; image-rendering: pixelated; }
+      .head .txt { display: flex; flex-direction: column; justify-content: center; }
+      .logo { display: block; image-rendering: pixelated; }
+      .pet { image-rendering: pixelated; }
+      .diff { display: grid; grid-template-columns: var(--dl, 42ch) 1fr; }
+      .diff > div:first-child { border-right: 1.5px solid var(--sub); }
+      .diff > div:last-child { padding-left: 1ch; }
+      .diff .r { justify-content: flex-start; }
+      .box { white-space: pre; border: 1.5px solid var(--soft); border-radius: .3em; height: 2.4em; display: flex; align-items: center; padding: 0 1ch; margin: 0 -.4ch; }
+      .ctx { height: 1.2em; display: flex; background: var(--card); position: relative; margin-top: .25em; }
+      .ctx i { height: 100%; } .ctx span { position: absolute; right: .6ch; color: var(--dim); }
+      .tps { display: inline-block; width: 4ch; height: .9em; vertical-align: -.08em; background: linear-gradient(90deg, var(--amber) 0 26%, var(--green) 26%); clip-path: polygon(0 100%, 0 82%, 26% 82%, 26% 55%, 50% 55%, 50% 0, 100% 0, 100% 100%); }
+      .rule { height: 1.5px; background: var(--line); margin: .55em 0 .6em; flex: none; }
+      .dot { display: inline-block; width: 1.3ch; height: 1.3ch; border-radius: 50%; background: var(--accent); vertical-align: .02em; margin-right: .7ch; }
+      .dot.run { background: var(--amber); }
+      .grow { flex: 1; }
+      .center { align-items: center; justify-content: center; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      const q = new URLSearchParams(location.search);
+      if (q.get('bg')) document.body.classList.add(`bg-${q.get('bg')}`);
+      if (q.get('round')) document.body.classList.add('round');
+      const deepy = await (await fetch('/src/assets/deepy.json')).json();
+      // ?lang=en swaps the strings the TUI itself would print in English (only the scenes that go into a README)
+      const en = q.get('lang') === 'en';
+      const L = (zh, e) => (en ? e : zh);
+
+      // Block letters as the TUI draws them with half-blocks: square pixels, two-pixel strokes.
+      const rows10 = (...r) => r;
+      const rep = (s, n) => Array(n).fill(s);
+      const G = {
+        D: rows10('####.', '#####', ...rep('##.##', 6), '#####', '####.'),
+        E: rows10('#####', '#####', '##...', '##...', '####.', '####.', '##...', '##...', '#####', '#####'),
+        P: rows10('####.', '#####', '##.##', '##.##', '#####', '####.', ...rep('##...', 4)),
+        S: rows10('.####', '#####', '##...', '##...', '####.', '.####', '...##', '...##', '#####', '####.'),
+        K: rows10('##.##', '##.##', '##.##', '####.', '###..', '###..', '####.', '##.##', '##.##', '##.##'),
+        H: rows10(...rep('##.##', 4), '#####', '#####', ...rep('##.##', 4)),
+        A: rows10('.###.', '#####', '##.##', '##.##', '#####', '#####', ...rep('##.##', 4)),
+        R: rows10('####.', '#####', '##.##', '##.##', '#####', '####.', '###..', '####.', '##.##', '##.##'),
+        N: rows10('##..##', '##..##', '###.##', '###.##', '######', '######', '##.###', '##.###', '##..##', '##..##'),
+        C: rows10('.####', '#####', ...rep('##...', 6), '#####', '.####'),
+        L: rows10(...rep('##...', 8), '#####', '#####'),
+        U: rows10(...rep('##.##', 8), '#####', '.###.'),
+        O: rows10('.###.', '#####', ...rep('##.##', 6), '#####', '.###.'),
+        X: rows10('##.##', '##.##', '##.##', '.###.', '.###.', '.###.', '.###.', '##.##', '##.##', '##.##'),
+      };
+      const palettes = {
+        dsh: [[104, 138, 226], [226, 233, 252]], dshLight: [[52, 92, 200], [196, 212, 247]],
+        claude: [[201, 104, 63], [233, 150, 112]], codex: [[108, 80, 200], [176, 156, 234]],
+        pinkNight: [[242, 123, 166], [250, 214, 228]], pinkDay: [[213, 81, 127], [240, 176, 200]],
+      };
+      // px = how many CSS px one pixel takes; the caller passes the cell width (1ch)
+      function wordmark(words, pal, px) {
+        const widths = words.map((w) => [...w].reduce((n, ch) => n + G[ch][0].length + 1, -1));
+        const W = Math.max(...widths);
+        const H = words.length * 12 - 2;
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H; c.className = 'logo';
+        c.style.width = `${W * px}px`; c.style.height = `${H * px}px`;
+        const x = c.getContext('2d');
+        const [a, b] = palettes[pal];
+        words.forEach((word, row) => {
+          let at = 0;
+          for (const ch of word) {
+            const g = G[ch];
+            g.forEach((line, yy) => [...line].forEach((bit, xx) => {
+              if (bit !== '#') return;
+              const k = ((at + xx) / (W - 1)) ** 1.6;
+              x.fillStyle = `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+              x.fillRect(at + xx, row * 12 + yy, 1, 1);
+            }));
+            at += g[0].length + 1;
+          }
+        });
+        return c;
+      }
+      function whale(px, anim = 'idle', frame = 0) {
+        const [W, H] = deepy.size; const r = deepy.animations[anim][frame].r;
+        let x0 = W, x1 = 0, y0 = H, y1 = 0;
+        for (let p = 0; p < W * H; p++) if (deepy.palette[r[p]]) { const xx = p % W, yy = Math.floor(p / W); x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); y0 = Math.min(y0, yy); y1 = Math.max(y1, yy); }
+        const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.className = 'pet';
+        c.style.width = `${c.width * px}px`; c.style.height = `${c.height * px}px`;
+        const x = c.getContext('2d');
+        for (let p = 0; p < W * H; p++) { const col = deepy.palette[r[p]]; if (col) { x.fillStyle = col; x.fillRect((p % W) - x0, Math.floor(p / W) - y0, 1, 1); } }
+        return c;
+      }
+
+      // ── pieces ──
+      const R = (l = '', r = '', cls = '') => `<div class="r ${cls}"><span>${l}</span>${r ? `<span>${r}</span>` : ''}</div>`;
+      const bar = (title, right) => `<div class="bar"><u></u><u></u><u></u><span>${title}</span><em>${right}</em></div>`;
+      const head = (model, effort, tip = true) => `<div class="head"><i data-pet></i><div class="txt">${R('<b class="ac">✦ dsh-TUI</b>  <span class="dim">v0.20.2</span>')}<i data-logo></i>${R(`<b>${model}</b> <span class="dim">· ${effort}</span>`)}${R('<span class="dim">~/projects/app</span>')}${tip ? R(L('<span class="dim">提示：</span><b>/btw 面板按 c 一键复制答案</b> <span class="dim">· /tips 更多技巧</span>', '<span class="dim">Tip: </span><b>In /btw, press c to copy the answer</b> <span class="dim">· /tips more tips</span>')) : ''}</div></div>`;
+      const ln = (n, sign, code) => `<span class="dim">${String(n).padStart(3)} ${sign} </span>  ${code}`;
+      const diffRetry = `<div class="card">${R('<span class="gr">•</span> <span class="am">src/net/retry.ts</span> <span class="dim">· 1s  (+4 −2)</span>')}
+        <div class="diff"><div>
+          ${R(ln(18, '−', '<span class="ac">const</span> delay = <span class="nu">1000</span>'), '', 'del')}${R()}${R()}
+          ${R(ln(19, ' ', '<span class="ac">await</span> sleep(delay)'))}
+          ${R(ln(20, '−', '<span class="ac">return</span> retry(fn, <span class="ro">left − 1</span>)'), '', 'del')}
+          ${R(ln(21, ' ', '}').replace('  }', '}'))}
+        </div><div>
+          ${R(ln(18, '+', '<span class="ac">const</span> base = <span class="fn">Math</span>.min(cap, <span class="nu">200</span> &lt;&lt; k)'), '', 'add')}
+          ${R(ln(19, '+', '<span class="ac">const</span> delay = base + jitter(<span class="nu">120</span>)'), '', 'add')}
+          ${R(ln(20, '+', 'log.warn({ k, delay, code })'), '', 'add')}
+          ${R(ln(21, ' ', '<span class="ac">await</span> sleep(delay)'))}
+          ${R(ln(22, '+', '<span class="ac">return</span> retry(fn, <span class="gr">k + 1</span>)'), '', 'add')}
+          ${R(ln(23, ' ', '}').replace('  }', '}'))}
+        </div></div></div>`;
+      const bashCard = (cmd, lines) => `<div class="card">${R(`<span class="gr">•</span> <span class="fn">Bash</span>(${cmd}) <span class="dim">· 1s</span>`)}${lines.map((l, i) => R(`<span class="dim">${i ? ' ' : '└'}</span> ${l}`)).join('')}</div>`;
+      const input = `<div class="box"><span class="dim" style="margin-right:1ch">▤</span><b>❯</b></div>`;
+      const seg = (cols) => cols.map(([w, c]) => `<i style="width:${w}%;background:${c}"></i>`).join('');
+      const status = (model, cols, cost, extra = 'max') => `<div class="ctx">${seg(cols)}<span>39k/128k 30.2%</span></div>${R(`<span class="dim">${model} · </span><i class="tps"></i> <span class="gr">68</span> <b>tps</b><span class="dim"> · ${extra} · ${L('缓存', 'cache')} 83.9%/83.9%${cost ? ` · ${cost}` : ''} · app</span>`, '<span class="dim">ctx 30% (39k/128k)</span>')}`;
+      const segDsh = [[5, '#27325c'], [4, '#31427c'], [5, '#3c54a4'], [6, '#4b6fff'], [10, '#5f86ff']];
+      const segPink = [[5, '#4a2a38'], [4, '#6b3550'], [5, '#96486c'], [6, '#c9608c'], [10, '#f27ba6']];
+      const segLight = [[5, '#1f2c56'], [4, '#2c3f7c'], [5, '#3a56a8'], [6, '#4b6fe0'], [10, '#6f8ff0']];
+      const panelTabs = (on) => `${R(`<span class="dim">◀   #  ⚙  ♥  ${on === 'agents' ? '<b>代理</b>' : '代理'}  ≡  ${on === 'info' ? '<b>ⓘ 信息</b>' : 'ⓘ'}  ▸  ∿</span>`, '<span class="dim">⤢</span>')}<div class="rule"></div>`;
+      const team = `${panelTabs('agents')}
+        ${R('<span class="ac">1</span> <span class="dim">运行中 · </span><span class="ac">2</span> <span class="dim">空闲 · 任务 2/5</span>')}${R('<span class="dim">成员</span>')}
+        ${R('<span class="dim">  ◆ lead · 当前会话</span>')}
+        ${R('<i class="dot run"></i><b class="am">reviewer</b>', '<span class="am">运行中</span>')}${R('<span class="dim">    deepseek-v4 · max · 15s</span>')}${R('<span class="sub">  ⤢ 主屏查看</span>')}
+        ${R('<i class="dot"></i><b>tester</b>', '<span class="ac">空闲</span>')}${R('<span class="dim">    deepseek-v4 · high · 18s</span>')}
+        ${R('<i class="dot"></i><b>scribe</b>', '<span class="ac">空闲</span>')}${R('<span class="dim">    deepseek-v4 · high · 12s</span>')}
+        ${R()}${R('<span class="dim">任务板 · 2/5</span>')}
+        ${R('<span class="gr">●</span> <span class="dim">指数退避 + 抖动改造</span>', '<span class="dim">@lead</span>')}
+        ${R('<span class="gr">●</span> <span class="dim">补全 14 项重试单测</span>', '<span class="dim">@tester</span>')}
+        ${R('<span class="ac">◐</span> <b>审查 AbortSignal 边界</b>', '<span class="dim">@reviewer</span>')}
+        ${R('<span class="sub">○</span> 校验结构化日志字段', '<span class="dim">@tester</span> <span class="am">阻塞</span>')}
+        ${R('<span class="sub">○</span> 同步变更日志与文档', '<span class="dim">@scribe</span> <span class="am">阻塞</span>')}
+        <div class="grow"></div><div class="rule"></div>${R('<span class="dim">Ctrl+B 聚焦侧栏</span>')}`;
+      const info = `${panelTabs('info')}
+        ${[['模型', '<b>deepseek-v4</b>'], ['思考深度', 'max'], ['工作模式', 'default'], ['权限', 'workspace-write'], null, ['上下文', '30% <span class="dim">(39k/128k)</span>'], ['缓存命中', '<span class="gr">83.9%</span>'], ['Token', '31.2k → 7.8k'], ['TPS', '<span class="gr">68</span>'], ['消耗', '≈¥0.12'], null, ['工作目录', '~/projects/app'], ['分支', 'main'], ['会话', '重试退避改造']].map((p) => (p ? R(`<span class="dim">${p[0]}</span>`, p[1]) : R())).join('')}
+        <div class="grow"></div><div class="rule"></div>${R('<span class="dim">Ctrl+B 聚焦侧栏</span>')}`;
+      const session = (model, cols, cost) => `${head(model, 'Max effort')}
+        ${R('<span class="ac" style="padding-left:13ch"><b class="ac">探索未至之境！</b></span>')}${R()}
+        ${R('<span class="prompt">❯ 把重试退避改造成上限受控的指数退避 + 抖动，补结构化日志并跑单测验证</span>')}${R()}
+        ${R('<span class="dim it">⚓ 思考 · 2s （ctrl+o 展开）</span>')}${R()}
+        ${diffRetry}${R()}
+        ${bashCard('pnpm test retry.test.ts', ['✓ exponential backoff caps at cap (4ms)', '✓ emits structured warning on STREAM_CLOSED (2ms)', '<b>Tests: 14 passed, 14 total</b> (0.62s)'])}${R()}
+        ${R('<b>●</b> 已更新 <span class="ac">src/net/retry.ts</span>：采用上限受控的指数退避与随机抖动，重试前输出')}
+        ${R('  <span class="ac">k</span>、<span class="ac">delay</span> 与 <span class="ac">code</span> 结构化日志。14 项单元测试全部通过。')}
+        <div class="grow"></div>${input}${status(model, cols, cost)}`;
+
+      const scenes = {
+        // the whole workspace: conversation, split diff, Agent Teams in the side panel
+        workspace() {
+          const s = stage();
+          const w = win(s, '', 'left:110px;top:90px;width:2180px;height:1380px;--fs:26.4px', 'dsh-tui · ~/projects/app [main]', 'Ctrl+B · SPLIT', `<div class="body"><div class="main">${session('deepseek-v4', segDsh, '≈0.1200 CNY')}</div><div class="side">${team}</div></div>`);
+          fit(w, 'dsh', () => whale(cell(w) * 0.7, 'idle', 0));
+        },
+        // three kernels: Claude behind on the left, Codex behind on the right, DSH in front
+        kernels() {
+          const s = stage();
+          const mini = (cls, style, title, right, pet, words, pal, model, effort, tag, promptLine, cards, answer, cols, cost) => {
+            const w = win(s, cls, style, title, right, `<div class="body"><div class="main">${head(model, effort, false)}
+              ${R(`<span style="padding-left:5ch"><b class="ac">${tag}</b></span>`)}${R()}${R(`<span class="prompt">❯ ${promptLine}</span>`)}${R()}${cards}${R()}${R(`<b>●</b> ${answer}`)}
+              <div class="grow"></div>${input}<div class="ctx">${seg(cols)}<span>30.2%</span></div>${R(`<span class="dim">${model} · </span><i class="tps"></i> <span class="gr">68</span> <b>tps</b><span class="dim"> · ${effort.split(' ')[0].toLowerCase()}</span>`, '<span class="dim">ctx 30% (39k/128k)</span>')}</div></div>`);
+            const img = new Image(); img.src = `/tools/raw/mascots/${pet}.png`; img.className = 'pet'; img.style.height = `${cell(w) * 13}px`;
+            w.querySelector('[data-pet]').replaceWith(img);
+            w.querySelector('[data-logo]').replaceWith(wordmark(words, pal, cell(w) * 0.56));
+            return w;
+          };
+          mini('light claude', 'left:60px;top:310px;width:735px;height:980px;--fs:20px', 'dsh-tui --backend claude', 'CLAUDE', 'claude-girl', ['CLAUDE', 'CODE'], 'claude', 'claude-opus-4-6', 'High effort', '创造精彩，守护关键。', '按 CLAUDE.md 约定补齐 OAuth 回调单测',
+            `<div class="card">${R('<span class="gr">•</span> <span class="am">test/oauth.spec.ts</span> <span class="dim">· 1s  (+2 −0)</span>')}${R(ln(12, ' ', 'test(<span class="gr">"loopback state"</span>, () =&gt; {'))}${R(ln(13, '+', '<span class="ac">const</span> res = onCallback({ bad: <span class="nu">1</span> })'), '', 'add')}${R(ln(14, '+', 'expect(res.status).toBe(<span class="nu">400</span>)'), '', 'add')}${R(ln(15, ' ', '})'))}</div>`,
+            '已按 <span class="ac">CLAUDE.md</span> 补全状态校验回归。', [[5, '#f1d9c8'], [5, '#e5b99c'], [5, '#d89a76'], [6, '#c8683f'], [9, '#b5552f']], '$0.0420');
+          mini('light codex', 'left:1605px;top:310px;width:735px;height:980px;--fs:20px', 'dsh-tui --backend codex', 'CODEX', 'codex-girl', ['CODEX', 'HARNESS'], 'codex', 'gpt-5.4', 'High effort', '用 Codex 构建一切', '审查当前分支改动并给出 /diff 结论',
+            bashCard('git diff --stat origin/main', ['src/retry.ts  | 14 <span class="gr">+++++++</span><span class="ro">---</span>', 'test/retry.ts | 22 <span class="gr">++++++++++++++++</span>']),
+            '已完成原生 thread 审查，可直接合并。', [[5, '#e6defa'], [5, '#cdbdf2'], [5, '#ab95e6'], [6, '#8a6cd8'], [9, '#7355cf']], '');
+          mini('', 'left:805px;top:220px;width:790px;height:1160px;--fs:21.5px', 'dsh-tui · DeepSeek Harness', 'DSH', 'whale-girl', ['DEEPSEEK', 'HARNESS'], 'dsh', 'deepseek-v4', 'Max effort', '探索未至之境！', '用 /team 并行排查构建慢点并修复',
+            bashCard('pnpm verify:build --timing', ['✓ boundary 110ms · contract 94ms', '✓ manifest 68ms']),
+            '已并行跑完 3 项构建门禁，耗时下降 62%。', segDsh, '≈0.0800 CNY');
+        },
+        // the launch page, light and dark
+        launch() {
+          const s = stage();
+          const pad = (cls, style, title, right, pal) => {
+            const w = win(s, cls, style, title, right, `<div class="body"><div class="main center" style="position:relative">
+              <i data-pet></i><div style="height:1.4em"></div><i data-logo></i><div style="height:1.5em"></div>
+              <div class="box" style="width:58ch;border-color:var(--accent)"><b style="margin-right:1ch">❯</b><span class="dim">说点什么，或输入 / 看命令…</span></div>
+              <div class="dim" style="width:56ch;margin-top:.5em;white-space:pre"><b class="ac">deepseek-v4</b>   ·   Max   ·   Standard   ·   default</div>
+              <div style="height:1.6em"></div>${R('<span class="dim">会话与工作区     设置     内核 · DSH     帮助</span>')}
+              <div class="dim" style="position:absolute;left:2ch;bottom:1em;font-size:.84em">~/projects/app:main</div>
+              <div class="dim" style="position:absolute;right:2ch;bottom:1em;font-size:.84em;text-align:right;line-height:1.3">dsh-tui v0.20.2<br><b class="ac">▸ DSH · dsh-core v0.2.2</b><br>Claude · claude-code v2.1.2<br>Codex · codex-cli v0.160.1</div>
+            </div></div>`);
+            w.querySelector('[data-pet]').replaceWith(whale(cell(w) * 0.85));
+            w.querySelector('[data-logo]').replaceWith(wordmark(['DEEPSEEK', 'HARNESS'], pal, cell(w) * 0.85));
+            return w;
+          };
+          pad('light', 'left:110px;top:90px;width:1640px;height:1220px;--fs:27px', 'dsh-tui · launchpad', 'LIGHT', 'dshLight');
+          pad('', 'left:1290px;top:600px;width:1000px;height:880px;--fs:17.6px', 'dsh-tui · launchpad', 'DARK', 'dsh');
+        },
+        // the sakura family: night in front, day behind
+        sakura() {
+          const s = stage();
+          const body = (model, cols) => `${head(model, 'Max effort')}
+            ${R(`<span style="padding-left:${L(13, 9)}ch"><b class="ac">${L('探索未至之境！', 'Explore the uncharted!')}</b></span>`)}${R()}
+            ${R(`<span class="prompt">❯ ${L('给 CHANGELOG 补上 0.20.2 的条目，按已有格式分组', 'Add the 0.20.2 entry to CHANGELOG, grouped like the last one')}</span>`)}${R()}
+            ${R(`<span class="dim it">⚓ ${L('思考 · 3s （ctrl+o 展开）', 'Thinking · 3s (ctrl+o to expand)')}</span>`)}${R()}
+            <div class="card">${R('<span class="gr">•</span> <span class="am">CHANGELOG.md</span> <span class="dim">· 1s  (+6 −0)</span>')}
+              ${R(ln(3, '+', '<b>## 0.20.2</b>'), '', 'add')}${R(ln(4, '+', ''), '', 'add')}
+              ${R(ln(5, '+', L('- 侧栏：拖拽中缝实时调宽，宽度随会话保留', '- Side panel: drag the divider to resize, kept per session')), '', 'add')}
+              ${R(ln(6, '+', L('- 状态栏：上下文分段条按内容类型着色', '- Status bar: context segments coloured by content type')), '', 'add')}
+              ${R(ln(7, '+', L('- 主题：新增樱族 pink-day / pink-night', '- Themes: new Sakura family, pink-day / pink-night')), '', 'add')}
+              ${R(ln(8, '+', ''), '', 'add')}${R(ln(9, ' ', '<b>## 0.20.1</b>'))}</div>${R()}
+            ${R(L('<b>●</b> 已在 <span class="ac">CHANGELOG.md</span> 顶部加入 0.20.2 的三条记录，分组与上一版一致。', '<b>●</b> Added three 0.20.2 entries at the top of <span class="ac">CHANGELOG.md</span>, grouped like 0.20.1.'))}
+            <div class="grow"></div>${input}${status(model, cols, L('≈0.0300 CNY', '≈$0.0040'))}`;
+          const day = win(s, 'light pink-day', 'left:110px;top:90px;width:1560px;height:1180px;--fs:23px', 'dsh-tui · /theme pink-day', L('樱 · 昼', 'SAKURA · DAY'),`<div class="body"><div class="main">${body('deepseek-v4', [[5, '#f6dbe5'], [4, '#efbfd2'], [5, '#e69bb8'], [6, '#de6e96'], [10, '#d5517f']])}</div></div>`);
+          fit(day, 'pinkDay', () => whale(cell(day) * 0.7));
+          const night = win(s, 'pink-night', 'left:730px;top:330px;width:1560px;height:1180px;--fs:23px', 'dsh-tui · /theme pink-night', L('樱 · 夜', 'SAKURA · NIGHT'),`<div class="body"><div class="main">${body('deepseek-v4', segPink)}</div></div>`);
+          fit(night, 'pinkNight', () => whale(cell(night) * 0.7));
+        },
+        // the light theme, with the info panel open
+        light() {
+          const s = stage();
+          const w = win(s, 'light', 'left:110px;top:90px;width:2180px;height:1380px;--fs:26.4px', 'dsh-tui · ~/projects/app [main]', 'Ctrl+B · SPLIT', `<div class="body"><div class="main">${session('deepseek-v4', segLight, '≈0.1200 CNY')}</div><div class="side" style="--side:36ch">${info}</div></div>`);
+          fit(w, 'dshLight', () => whale(cell(w) * 0.7));
+        },
+      };
+
+      function stage() {
+        const s = document.createElement('div');
+        s.className = 'stage is-on';
+        document.getElementById('root').append(s);
+        return s;
+      }
+      function win(s, cls, style, title, right, inner) {
+        const w = document.createElement('div');
+        w.className = `win ${cls}`;
+        w.style.cssText = style;
+        w.innerHTML = bar(title, right) + inner;
+        s.append(w);
+        return w;
+      }
+      // one column, in CSS px, for this window's font size
+      function cell(w) {
+        const probe = document.createElement('span'); probe.textContent = '0'.repeat(50); probe.style.cssText = 'position:absolute;visibility:hidden';
+        w.append(probe); const v = probe.getBoundingClientRect().width / 50; probe.remove(); return v;
+      }
+      function fit(w, pal, pet) {
+        w.querySelector('[data-pet]').replaceWith(pet());
+        w.querySelector('[data-logo]').replaceWith(wordmark(['DEEPSEEK', 'HARNESS'], pal, cell(w) * 0.7));
+      }
+      // CJK and full-width punctuation take two columns, as they do in a terminal
+      function widen(root) {
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+        const wide = /[⺀-鿿＀-￯　-〿]/;
+        for (const n of nodes) {
+          if (!wide.test(n.nodeValue) || n.parentElement.closest('.bar')) continue;
+          const f = document.createDocumentFragment();
+          for (const ch of n.nodeValue) {
+            if (wide.test(ch)) { const i = document.createElement('i'); i.className = 'w'; i.style.fontStyle = 'inherit'; i.textContent = ch; f.append(i); } else f.append(ch);
+          }
+          n.replaceWith(f);
+        }
+      }
+
+      await document.fonts.load('400 20px Mono'); await document.fonts.load('700 20px Mono'); await document.fonts.load('italic 400 20px Mono');
+      const name = q.get('scene') ?? 'workspace';
+      scenes[name]();
+      widen(document.getElementById('root'));
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+      window.__ready = true;
+    </script>
+  </body>
+</html>
