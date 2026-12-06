@@ -221,6 +221,10 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
     sim.x.fillRect(0, 0, pw, ph);
     const strokes = [];
     let clock = 0;
+    // The page gets its turn every few milliseconds: the plan is worked out in the gaps between
+    // frames, never in a piece long enough to hold one up (the opening is being drawn meanwhile).
+    const pause = () => new Promise((r) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(r, { timeout: 120 }) : setTimeout(r)));
+    let since = performance.now();
     for (const [bi, B] of BRUSHES.entries()) {
       const ref = seen(B.r);
       const cur = sim.x.getImageData(0, 0, pw, ph).data;
@@ -261,7 +265,13 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
       const step = Math.max(B.r, 1.3);
       const reach = Math.max(1, Math.round(B.r * 0.5));
       const made = [];
+      await pause();
+      since = performance.now();
       for (const [, sx, sy] of chosen) {
+        if (performance.now() - since > 4) {
+          await pause();
+          since = performance.now();
+        }
         let x = sx;
         let y = sy;
         const o = off(x, y);
@@ -327,7 +337,8 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
       for (const [i, s] of made.entries()) s.at = clock + (B.time * (i + rnd())) / made.length + (rnd() - 0.5) * 0.035;
       clock += B.time;
       strokes.push(...made);
-      await new Promise((r) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(r) : setTimeout(r)));
+      await pause();
+      since = performance.now();
     }
     for (const s of strokes) s.at = Math.min(1, Math.max(0, s.at / clock));
     strokes.sort((a, b) => a.at - b.at);
@@ -434,7 +445,15 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
     stale.wash = true;
   };
 
+  // the plan for a seed is worked out once, and may be asked for ahead of time
+  let planned = null;
+  const planFor = (seed) => (planned?.seed === seed ? planned : (planned = { seed, made: plan(seed) })).made;
+
   return {
+    /** Works the plan out now, so that `play` can begin at once when it is called. */
+    prepare({ seed = 7 } = {}) {
+      return planFor(seed).then(() => {});
+    },
     /**
      * Paints the whole picture over `seconds`, reporting progress from 0 to 1. The pace is
      * tied to the clock rather than to frames, so a slow machine paints in bigger gulps
@@ -442,7 +461,7 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
      * paint going on at thirty is as smooth as paint gets, and it halves the work.
      */
     async play({ seconds = 5.4, seed = 7, onProgress } = {}) {
-      const { ground, strokes } = await plan(seed);
+      const { ground, strokes } = await planFor(seed);
       begin(ground);
       gather();
       return new Promise((resolve) => {
@@ -485,7 +504,7 @@ export async function createPainter(canvas, src, { width = 1600 } = {}) {
     },
     /** The finished painting at once, for a still. */
     async finish({ seed = 7 } = {}) {
-      const { ground, strokes } = await plan(seed);
+      const { ground, strokes } = await planFor(seed);
       begin(ground);
       for (const s of strokes) s.soft !== undefined ? tint(s, 1) : lay(s);
       gather();

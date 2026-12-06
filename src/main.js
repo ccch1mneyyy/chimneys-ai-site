@@ -77,6 +77,20 @@ const nav = $('#nav');
 // hairline under the frame keeps count. When the last stroke is down the
 // painting is pulled out of focus, the photograph is brought up underneath it equally
 // blurred, and then the photograph alone is brought into focus: a camera finding its subject.
+// The painter is made, and its plan worked out, ahead of time: while the opening is still writing
+// the signature there is time to spare, and the painting can then begin the moment it is wanted.
+let heroPainter = null;
+function prepareHero() {
+  heroPainter ??= (async () => {
+    const { createPainter } = await import('./impression.js');
+    // as many pixels as the frame will show, within reason: enough for the brushwork to read, not more than a phone can carry
+    const width = Math.round(Math.min(1280, Math.max(900, innerWidth * Math.min(devicePixelRatio || 1, 1.5))));
+    const painter = await createPainter($('#hero-paint'), '/photo/dusk-480.webp', { width });
+    await painter.prepare();
+    return painter;
+  })();
+  return heroPainter;
+}
 async function paintHero() {
   const cv = $('#hero-paint');
   const img = $('.photo__inner img');
@@ -84,10 +98,7 @@ async function paintHero() {
   const pct = $('#photo-pct');
   const meter = $('.photo__meter');
   try {
-    const { createPainter } = await import('./impression.js');
-    // as many pixels as the frame will show, within reason: enough for the brushwork to read, not more than a phone can carry
-    const width = Math.round(Math.min(1280, Math.max(900, innerWidth * Math.min(devicePixelRatio || 1, 1.5))));
-    const painter = await createPainter(cv, '/photo/dusk-480.webp', { width });
+    const painter = await prepareHero();
     state.textContent = '印象 · 落笔';
     pct.textContent = '0%';
     const fill = gsap.quickTo($('i', meter), 'scaleX', { duration: 0.4, ease: 'power2.out' });
@@ -122,7 +133,7 @@ async function paintHero() {
   }
 }
 
-function revealHero() {
+function revealHero(paint = true) {
   if (reduced) return;
   gsap.to(heroLines, { yPercent: 0, duration: 1.5, ease: 'expo.out', stagger: 0.045 });
   gsap.to(heroFades, { opacity: 1, y: 0, duration: 1.3, ease: 'power3.out', stagger: 0.09, delay: 0.35 });
@@ -131,7 +142,7 @@ function revealHero() {
   gsap.fromTo('.photo__inner', { scale: 1.1 }, { scale: 1, duration: 2.6, ease: 'expo.out', delay: 0.2 });
   gsap.to('.photo figcaption', { opacity: 0.55, duration: 1, delay: 0.6 });
   gsap.to('#rail', { opacity: 1, duration: 1.4, delay: 1.2 });
-  gsap.delayedCall(0.55, paintHero);
+  if (paint) gsap.delayedCall(0.55, paintHero);
   gsap.to(nav, { opacity: 1, y: 0, duration: 1.1, ease: 'power3.out', delay: 0.5 });
 }
 
@@ -879,11 +890,29 @@ if (matchMedia('(min-width: 901px)').matches) {
   toc.addEventListener('pointerleave', () => stops.forEach((s) => s.li.style.setProperty('--k', 0)));
 
   let f = 0;
+  let lastF = NaN;
   let active = -1;
   let flash = 0;
   let stretch = 0;
+  // This runs every frame for as long as the page is open, so it does as little as it can: how
+  // far the page scrolls is measured only when the layout changes (measuring it means laying the
+  // page out), and nothing is read or written while the page is still and the rail has settled.
+  let reach = 0;
+  const span0 = () => (reach = ScrollTrigger.maxScroll(window) || 1);
+  ScrollTrigger.addEventListener('refresh', span0);
+  addEventListener('resize', span0, { passive: true });
+  // (even asking where the page is scrolled to makes the browser lay it out if anything has
+  // changed, so that is only asked after a scroll)
+  let y = 0;
+  let moved = true;
+  addEventListener('scroll', () => (moved = true), { passive: true });
+  ScrollTrigger.addEventListener('refresh', () => (moved = true));
   gsap.ticker.add(() => {
-    const p = Math.min(1, window.scrollY / (ScrollTrigger.maxScroll(window) || 1));
+    if (!moved && Math.abs(stretch) < 0.002 && f === lastF) return;
+    if (moved) y = window.scrollY;
+    moved = false;
+    if (!reach) span0();
+    const p = Math.min(1, y / reach);
     let want = 0;
     for (let i = 0; i < n; i++) {
       const a = stops[i].at;
@@ -893,6 +922,7 @@ if (matchMedia('(min-width: 901px)').matches) {
     want = Math.min(want, n - 1);
     const before = f;
     f = reduced || Math.abs(want - f) < 0.0005 ? want : f + (want - f) * 0.14;
+    lastF = f === before ? f : NaN; // still moving: come round again next frame
     // the ring stretches a little along the line while it is moving
     stretch += (Math.min(Math.abs(f - before) * 9, 0.55) - stretch) * 0.25;
     const span = (n - 1) * 32;
@@ -1088,9 +1118,12 @@ if (fine && !reduced) {
 function start() {
   if (skipIntro) {
     document.documentElement.classList.add('no-intro');
+    if (!reduced) prepareHero();
     revealHero();
     return;
   }
+  // the signature takes a couple of seconds to write: the painting is planned meanwhile
+  setTimeout(prepareHero, 500);
   document.body.classList.add('is-locked');
   lenis?.stop();
   window.scrollTo(0, 0);
@@ -1098,9 +1131,13 @@ function start() {
     reveal() {
       document.body.classList.remove('is-locked');
       lenis?.start();
-      revealHero();
+      // the frame opens now, on a bare canvas; the painting waits for the smoke to clear (`done`).
+      // The smoke is drawn over the whole screen, and it and the painting together were more
+      // than a graphics card could keep up with: the first seconds of the painting stuttered.
+      revealHero(false);
       ScrollTrigger.refresh();
     },
+    done: paintHero,
   });
 }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

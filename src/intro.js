@@ -37,11 +37,14 @@ export function playIntro({ reveal, done }) {
   const count = document.getElementById('intro-count');
   const parts = buildSignature(svg);
   const smoke = createSmoke(canvas);
+  // while the signature is written the shader is compiled and warmed, out of sight
+  smoke?.ready().then((ok) => ok && requestAnimationFrame(() => smoke.warm(svg, signature.frames)));
   const seen = sessionStorage.getItem('intro-seen') === '1';
   sessionStorage.setItem('intro-seen', '1');
 
   const toSmoke = () => {
-    smoke.capture(svg, signature.frames);
+    // (no shader after all: the writing simply fades, as its own tween is already doing)
+    if (!smoke.capture(svg, signature.frames)) return;
     smoke.render(0);
     canvas.style.display = 'block';
   };

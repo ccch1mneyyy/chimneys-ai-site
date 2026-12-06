@@ -21,6 +21,12 @@ float fbm(vec2 p){
   for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; }
   return s;
 }
+// the same with one octave fewer, for the wisps: at the size they are seen the last is not missed
+float fbm3(vec2 p){
+  float a = .5, s = 0.;
+  for (int i = 0; i < 3; i++) { s += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; }
+  return s * 1.07;
+}
 
 void main(){
   float asp = uRes.x / uRes.y;
@@ -36,13 +42,14 @@ void main(){
   // the ink leaves the page at different speeds; summing the copies draws the plume.
   // each copy is curled by the field where it has got to, so the far end wanders most
   float a = 0., ws = 0.;
-  for (int i = 0; i < 12; i++) {
-    float k = (float(i) + dither) / 12.;
+  // (eight copies, shaken by the dither so that the steps between them do not show)
+  for (int i = 0; i < 8; i++) {
+    float k = (float(i) + dither) / 8.;
     float kk = .22 + .78 * k;
     vec2 q = p;
     q.y -= e * kk * .4 * lift;
     q.x -= e * kk * .04;
-    vec2 c = vec2(fbm(q * 4.6 + vec2(1.3, -t * 1.5)), fbm(q * 4.6 + vec2(8.1, -t * 1.5))) - .5;
+    vec2 c = vec2(fbm3(q * 4.6 + vec2(1.3, -t * 1.5)), fbm3(q * 4.6 + vec2(8.1, -t * 1.5))) - .5;
     q += (w1 * .22 + c * .13) * e * kk;
     float lod = min(log2(1. + e * (5. + kk * 30.)), 4.4);
     float w = 1. - .45 * k;
@@ -55,64 +62,107 @@ void main(){
   gl_FragColor = vec4(uInk * a, a);
 }`;
 
+// The shader is a heavy one, to compile and to run, and three things keep it off the page's back:
+//  · it is compiled in the background where the browser can (KHR_parallel_shader_compile), and
+//    nothing here asks whether it is done until it is (`ready`);
+//  · `warm` sends the texture and draws once into a corner while nothing is showing, so the
+//    graphics driver has finished with both before the frame they are first needed in;
+//  · once the ink has begun to spread the smoke is drawn a little smaller than the page and
+//    stretched: it is soft by then, and half the pixels cost half as much. (Smaller still and its
+//    grain shows as blocks.)
 export function createSmoke(canvas, { ink = [23 / 255, 22 / 255, 20 / 255] } = {}) {
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
   if (!gl) return null;
-  const sh = (type, src) => {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  const prog = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    return s;
-  };
-  let prog;
-  try {
-    prog = gl.createProgram();
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  } catch (err) {
-    console.warn('smoke shader', err);
-    return null;
+    gl.attachShader(prog, s);
   }
-  gl.useProgram(prog);
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const uT = gl.getUniformLocation(prog, 'uT');
-  const uRes = gl.getUniformLocation(prog, 'uRes');
-  gl.uniform3fv(gl.getUniformLocation(prog, 'uInk'), ink);
-  gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.clearColor(0, 0, 0, 0);
+  gl.linkProgram(prog);
 
-  return {
-    /** Rasterise the signature exactly where the SVG sits on screen. */
+  let state = 'compiling'; // then 'ready' or 'failed'
+  let uT = null;
+  let uRes = null;
+  let taken = ''; // what the texture was last made from
+  let page = [0, 0];
+  let scale = 0;
+  // the rest of the setup; asking for the link's result waits for the compiler if it is still at work
+  const settle = () => {
+    if (state !== 'compiling') return state === 'ready';
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.warn('smoke shader', gl.getProgramInfoLog(prog));
+      state = 'failed';
+      return false;
+    }
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    uT = gl.getUniformLocation(prog, 'uT');
+    uRes = gl.getUniformLocation(prog, 'uRes');
+    gl.uniform3fv(gl.getUniformLocation(prog, 'uInk'), ink);
+    gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.clearColor(0, 0, 0, 0);
+    state = 'ready';
+    return true;
+  };
+  // how many pixels the smoke is drawn with, as a share of the page's own
+  const size = (k) => {
+    if (k === scale) return;
+    scale = k;
+    const w = Math.max(2, Math.round(page[0] * k));
+    const h = Math.max(2, Math.round(page[1] * k));
+    canvas.width = w;
+    canvas.height = h;
+    gl.viewport(0, 0, w, h);
+    gl.uniform2f(uRes, w, h);
+  };
+  const draw = (t) => {
+    gl.uniform1f(uT, t);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+
+  const api = {
+    /** Resolves true once the shader is compiled (false if it would not compile), without holding the page up meanwhile. */
+    ready() {
+      return new Promise((resolve) => {
+        const look = () => {
+          if (state !== 'compiling' || !parallel || gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) resolve(settle());
+          else requestAnimationFrame(look);
+        };
+        look();
+      });
+    },
+    /** Rasterise the signature exactly where the SVG sits on screen. False if there is no shader to show it with. */
     capture(svg, frames) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const w = Math.round(window.innerWidth * dpr);
-      const h = Math.round(window.innerHeight * dpr);
-      canvas.width = w;
-      canvas.height = h;
-      gl.viewport(0, 0, w, h);
+      if (!settle()) return false;
+      const rect = svg.getBoundingClientRect();
+      const key = [window.innerWidth, window.innerHeight, rect.left, rect.top, rect.width].map(Math.round).join();
+      page = [window.innerWidth, window.innerHeight];
+      scale = 0;
+      // while the ink is still a signature it is drawn at the page's own size, to sit on the writing it replaces
+      size(Math.min(window.devicePixelRatio || 1, 1));
+      if (key === taken) return true;
+      taken = key;
       // power-of-two so WebGL1 can build mipmaps; the shader blurs by sampling coarser levels
       const c = document.createElement('canvas');
       c.width = 2048;
       c.height = 1024;
       const ctx = c.getContext('2d');
       const box = svg.viewBox.baseVal;
-      const rect = svg.getBoundingClientRect();
       const k = rect.width / box.width;
       ctx.scale(c.width / window.innerWidth, c.height / window.innerHeight);
       ctx.translate(rect.left - box.x * k, rect.top - box.y * k);
@@ -121,15 +171,24 @@ export function createSmoke(canvas, { ink = [23 / 255, 22 / 255, 20 / 255] } = {
       for (const [, d] of frames) ctx.fill(new Path2D(d));
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
       gl.generateMipmap(gl.TEXTURE_2D);
-      gl.uniform2f(uRes, w, h);
+      return true;
+    },
+    /** Sends the texture and draws once, unseen, so that the first frame that matters has nothing left to wait for. */
+    warm(svg, frames) {
+      if (!api.capture(svg, frames)) return;
+      gl.viewport(0, 0, 4, 4);
+      draw(0.5);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
     },
     render(t) {
-      gl.uniform1f(uT, t);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (state !== 'ready') return;
+      if (t > 0.13) size(0.7);
+      draw(t);
     },
     destroy() {
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };
+  return api;
 }
