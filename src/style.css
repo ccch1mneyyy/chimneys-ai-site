@@ -826,22 +826,46 @@ figure > figcaption.mono {
      or it ends in a hard line the moment the stage unpins */
   overflow-x: clip;
 }
+/* The mark stands at the left of the name, on one line with it: one flat block, read from left
+   to right. (Stacked, mark over label over name, the three made a staircase.) */
 .work__head {
   grid-column: 1 / 5;
   align-self: center;
   z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: clamp(12px, 1.2vw, 22px);
+  align-items: center;
+}
+.work__head > * {
+  grid-column: 1 / -1;
+}
+/* (the small label runs over the two of them, from the same left edge as everything else) */
+.work__head > .label {
+  grid-row: 1;
+}
+.work__head > .work__logo {
+  grid-column: 1;
+  grid-row: 2;
+}
+.work__head > .work__title {
+  grid-column: 2;
+  grid-row: 2;
+}
+/* (a box round the phone that only a narrow screen makes use of: see there) */
+.work__obj {
+  display: contents;
 }
 .work__logo {
   display: block;
   cursor: pointer;
-  width: clamp(44px, 4vw, 60px);
+  width: clamp(52px, 4.6vw, 80px);
   height: auto;
-  margin-bottom: clamp(16px, 2.6vh, 28px);
   border-radius: 24%;
   box-shadow: 0 14px 28px -14px rgb(64 90 173 / 0.55);
 }
 .work__logo--px {
-  width: clamp(76px, 6.6vw, 108px);
+  width: clamp(60px, 5vw, 88px);
   margin-left: -6px;
   border-radius: 0;
   box-shadow: none;
@@ -849,7 +873,7 @@ figure > figcaption.mono {
 }
 .work__title {
   font-weight: 300;
-  font-size: clamp(54px, 7.4vw, 136px);
+  font-size: clamp(48px, 6.3vw, 116px);
   line-height: 1.02;
   letter-spacing: -0.025em;
   margin: 0.22em 0 0.2em -0.04em;
@@ -1686,7 +1710,7 @@ figure > figcaption.mono {
   padding-top: 6svh;
 }
 .work--tui .work__title {
-  font-size: clamp(48px, 5.9vw, 112px);
+  font-size: clamp(44px, 5vw, 96px);
 }
 .work--tui .beats {
   grid-column: 1 / 4;
@@ -2019,11 +2043,17 @@ figure > figcaption.mono {
 }
 
 @media (max-width: 900px) {
+  /* One screen has to hold the heading, the phone or the terminal, and the line that says what
+     is happening on it. The heading and the line take what they need; the object in the middle
+     is given what is left and sizes itself to that (the middle row may shrink to nothing, and
+     the boxes in it are size containers, so `cqh` below is the height of the room there is).
+     Sized by the height of the screen alone it did not fit a short one: it pushed the line off
+     the bottom, and the rule at the foot of the stage ran across it. */
   .work__stage {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     row-gap: 14px;
-    padding-top: calc(var(--pad) + 60px);
+    padding-top: calc(var(--pad) + 56px);
     padding-bottom: calc(var(--pad) + 8px);
   }
   .work__head,
@@ -2032,6 +2062,26 @@ figure > figcaption.mono {
     grid-row: 1;
     align-self: start;
     padding-top: 0;
+    column-gap: 13px;
+  }
+  .work__head > .work__logo {
+    width: clamp(48px, 13vw, 76px);
+  }
+  .work__head > .work__logo--px {
+    width: clamp(56px, 15vw, 88px);
+    margin-left: -4px;
+  }
+  .work__obj,
+  .term-wrap {
+    display: grid;
+    place-items: center;
+    place-self: stretch;
+    min-height: 0;
+    container-type: size;
+  }
+  .work__obj {
+    grid-column: 1;
+    grid-row: 2;
   }
   .work__title,
   .work--tui .work__title {
@@ -2042,11 +2092,11 @@ figure > figcaption.mono {
   .work__tag {
     font-size: 15px;
   }
+  /* (a little short of the room, for the phone rises and falls as it hovers) */
   .phone-wrap {
-    --pho: min(52svh, 560px);
+    --pho: max(190px, min(52svh, 560px, 100cqh - 12px));
     grid-column: 1;
-    grid-row: 2;
-    align-self: center;
+    grid-row: 1;
   }
   .term-wrap {
     grid-column: 1;
@@ -2055,7 +2105,8 @@ figure > figcaption.mono {
   .term {
     --tfs: clamp(7px, 2.05vw, 12px);
     aspect-ratio: auto;
-    height: min(50svh, 118vw);
+    width: 100%;
+    height: max(170px, min(50svh, 118vw, 100cqh));
     max-height: none;
   }
   .term__body {
@@ -2453,12 +2504,16 @@ figure > figcaption.mono {
 .reel.is-dragging {
   cursor: grabbing;
 }
+/* Each picture keeps its own proportions (--ar, its width over its height, is written on it in
+   the markup). It is as tall as the reel where that fits, and otherwise as wide as the screen
+   allows and less tall: a wide picture on a narrow screen used to run off both sides. */
 .reel figure {
   position: absolute;
   left: 50%;
   top: 50%;
   margin: 0;
-  height: var(--rh);
+  width: min(84vw, var(--rh) * var(--ar, 1.5));
+  aspect-ratio: var(--ar, 1.5);
   border-radius: clamp(10px, 1.1vw, 16px);
   overflow: hidden;
   background: rgb(var(--fg) / 0.06);
@@ -2467,8 +2522,8 @@ figure > figcaption.mono {
 }
 .reel figure img {
   display: block;
+  width: 100%;
   height: 100%;
-  width: auto;
   max-width: none;
   -webkit-user-drag: none;
 }
@@ -2960,7 +3015,20 @@ figure > figcaption.mono {
 }
 @media (max-width: 900px) {
   .work__links {
-    margin-top: 16px;
+    margin-top: 14px;
+    gap: 10px 12px;
+  }
+  /* the button and the address share a line on a phone held upright */
+  .work__links .btn--gh {
+    padding: 0.74em 1em 0.74em 0.9em;
+    font-size: 14px;
+  }
+  .work__links .btn--gh em {
+    font-size: 14.5px;
+    padding-left: 0.7em;
+  }
+  .work__links .link {
+    font-size: 11px;
   }
 }
 
