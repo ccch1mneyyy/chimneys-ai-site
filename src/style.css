@@ -3,7 +3,7 @@
    original Baskerville cuts. Monospace appears only inside the terminal and in code. */
 @font-face {
   font-family: 'Han Web';
-  src: url('/fonts/zhuque-fangsong.woff2?v=2e69d5ae') format('woff2');
+  src: url('/fonts/zhuque-fangsong.woff2?v=51d68f26') format('woff2');
   font-weight: 300 700;
   font-display: swap;
 }
@@ -765,7 +765,123 @@ figure > figcaption.mono {
   gap: 20px;
 }
 .about__facts > div {
-  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 14px;
+}
+/* over each figure, under the rule: its number in the row, and whether it is being kept current */
+.about__facts .about__head {
+  order: -1;
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 clamp(14px, 2.4vh, 26px);
+  opacity: 1;
+  color: rgb(var(--fg) / 0.42);
+}
+.about__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.about__facts.is-live .about__live {
+  opacity: 1;
+}
+.about__live i {
+  position: relative;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgb(var(--fg) / 0.7);
+}
+.about__live i::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--fg) / 0.7);
+  opacity: 0;
+  animation: live 3.2s var(--ease-out) infinite;
+}
+@keyframes live {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.8;
+  }
+  70%,
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+/* a count written out on wheels, one per digit */
+.od {
+  display: inline-flex;
+  align-items: stretch;
+  white-space: nowrap;
+}
+.od__slot,
+.od__sep {
+  flex: none;
+  height: 1.05em;
+  line-height: 1.05;
+}
+.od__slot {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  transition: width 900ms var(--ease-out);
+}
+.od__col {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 1000%;
+  transform: translateY(calc(var(--d, 0) * -10%));
+  transition: transform 2s var(--ease-out);
+  transition-delay: calc(var(--k, 0) * 90ms);
+}
+.od__col > span {
+  flex: none;
+  height: 10%;
+}
+.od.is-live .od__col {
+  transition: transform 1.1s var(--ease-out);
+}
+.od.is-snap .od__slot,
+.od.is-snap .od__col {
+  transition: none;
+}
+/* what has been added while the page was open */
+.about__gain {
+  margin-left: 0.7em;
+  vertical-align: top;
+  line-height: 2.4;
+  letter-spacing: 0.08em;
+  opacity: 0;
+}
+.about__gain.is-on {
+  animation: gain 6s var(--ease-out) forwards;
+}
+@keyframes gain {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  12%,
+  70% {
+    opacity: 0.6;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 .about__facts dt {
   font-family: 'Latin Web', serif;
@@ -783,7 +899,11 @@ figure > figcaption.mono {
 }
 .about__facts dd {
   margin-top: 14px;
-  opacity: 0.55;
+  opacity: 0.6;
+}
+.about__facts .about__meta {
+  margin-top: 5px;
+  opacity: 0.36;
 }
 @media (max-width: 900px) {
   .about .label,

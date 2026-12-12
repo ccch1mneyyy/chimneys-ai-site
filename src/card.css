@@ -5,7 +5,7 @@
    Everything on a side is sized in that side's own width (cqw), so it is the same card at any size. */
 @font-face {
   font-family: 'Han Web';
-  src: url('/fonts/zhuque-fangsong.woff2?v=2e69d5ae') format('woff2');
+  src: url('/fonts/zhuque-fangsong.woff2?v=51d68f26') format('woff2');
   font-weight: 300 700;
   font-display: swap;
 }

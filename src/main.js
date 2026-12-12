@@ -292,65 +292,187 @@ ScrollTrigger.create({ start: 40, end: 'max', onToggle: (self) => nav.classList.
 
   // Star counts: the number in the markup is only what was true when the page was built.
   // /api/stars (functions/api/stars.js) asks GitHub from the edge; where that route does not
-  // exist (local dev) or fails, the browser asks api.github.com itself.
-  const fmt = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(Math.round(n)));
-  const counters = Object.fromEntries(
-    $$('[data-star]').map((el) => {
-      const c = { el, value: Number(el.dataset.fallback), shown: 0, seen: reduced };
-      const paint = () => (el.textContent = fmt(c.shown));
-      c.to = (v, dur) => {
-        c.value = v;
-        if (!c.seen) return;
-        if (reduced) {
-          c.shown = v;
-          return paint();
-        }
-        gsap.to(c, { shown: v, duration: dur, ease: 'power3.out', onUpdate: paint, overwrite: true });
-      };
+  // exist (local dev) or fails, the browser asks api.github.com itself. The page asks again
+  // every minute while it is open, so a star given meanwhile shows up without a reload.
+  const short = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(Math.round(n)));
+  const facts = $('.about__facts');
+  const saved = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('stars')) ?? {};
+    } catch {
+      return {};
+    }
+  })();
+  const first = (el) => (Number.isInteger(saved[el.dataset.star]) ? saved[el.dataset.star] : Number(el.dataset.fallback));
+  const enter = (el, fn) => ScrollTrigger.create({ trigger: el, start: 'top 88%', once: true, onEnter: fn });
+
+  // In a button the count is short ("47.6k") and simply counts up.
+  const ticker = (el) => {
+    const c = { key: el.dataset.star, value: first(el), shown: 0, seen: reduced };
+    const paint = () => (el.textContent = short(c.shown));
+    c.to = (v, dur = 1.2) => {
+      c.value = v;
+      if (!c.seen) return;
       if (reduced) {
-        c.shown = c.value;
-        paint();
-      } else {
-        paint();
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 88%',
-          once: true,
-          onEnter() {
-            c.seen = true;
-            c.to(c.value, 2);
-          },
-        });
+        c.shown = v;
+        return paint();
       }
-      // roll the figure again when the pointer comes back to it
-      (el.closest('dt') ?? el.closest('a') ?? el).addEventListener('pointerenter', () => {
-        if (!c.seen || reduced) return;
-        c.shown = c.value * 0.86;
-        c.to(c.value, 1.1);
+      gsap.to(c, { shown: v, duration: dur, ease: 'power3.out', onUpdate: paint, overwrite: true });
+    };
+    if (reduced) c.shown = c.value;
+    else
+      enter(el, () => {
+        c.seen = true;
+        c.to(c.value, 2);
       });
-      return [el.dataset.star, c];
-    }),
-  );
+    paint();
+    (el.closest('a') ?? el).addEventListener('pointerenter', () => {
+      if (!c.seen || reduced) return;
+      c.shown = c.value * 0.86;
+      c.to(c.value, 1.1);
+    });
+    return c;
+  };
+
+  // In the about section it is written out in full ("47,617") on a row of wheels, one per
+  // digit, each turning to its figure: a single new star moves only the last wheel.
+  const odometer = (el) => {
+    const c = { key: el.dataset.star, value: first(el), seen: reduced };
+    const gain = el.parentElement.querySelector('.about__gain');
+    const full = (n) => Math.round(n).toLocaleString('en-US');
+    let wheels = [];
+    let text = '';
+    let settle = 0;
+    el.classList.add('od');
+    if (reduced) el.classList.add('is-snap');
+    const build = (to) => {
+      text = full(to);
+      el.textContent = '';
+      wheels = [];
+      for (const ch of text) {
+        if (ch === ',') {
+          const sep = document.createElement('span');
+          sep.className = 'od__sep';
+          sep.textContent = ch;
+          el.append(sep);
+          continue;
+        }
+        const slot = document.createElement('span');
+        slot.className = 'od__slot';
+        const col = document.createElement('span');
+        col.className = 'od__col';
+        col.style.setProperty('--k', wheels.length);
+        for (let d = 0; d < 10; d++) col.append(Object.assign(document.createElement('span'), { textContent: d }));
+        slot.append(col);
+        el.append(slot);
+        wheels.push({ slot, col, d: Number(ch) });
+      }
+      fit();
+    };
+    // each slot is as wide as the figure it shows, so a 1 is not set as wide as an 8
+    const fit = () => {
+      const fs = parseFloat(getComputedStyle(el).fontSize) || 1;
+      for (const w of wheels) w.slot.style.width = (w.col.children[w.d].getBoundingClientRect().width / fs).toFixed(4) + 'em';
+    };
+    const turn = (zero) => wheels.forEach((w) => w.col.style.setProperty('--d', zero ? 0 : w.d));
+    const snap = (fn) => {
+      el.classList.add('is-snap');
+      fn();
+      void el.offsetWidth;
+      if (!reduced) el.classList.remove('is-snap');
+    };
+    // the long staggered roll is for arriving; later changes turn briskly
+    const roll = () => {
+      el.classList.remove('is-live');
+      turn(false);
+      clearTimeout(settle);
+      settle = setTimeout(() => el.classList.add('is-live'), 2600);
+    };
+    c.to = (v) => {
+      const before = c.value;
+      c.value = v;
+      el.setAttribute('aria-label', full(v));
+      if (full(v).length !== text.length) {
+        snap(() => {
+          build(v);
+          turn(!c.seen);
+        });
+        if (c.seen) return;
+      } else {
+        [...full(v)].filter((ch) => ch !== ',').forEach((ch, i) => (wheels[i].d = Number(ch)));
+        text = full(v);
+        fit();
+      }
+      if (!c.seen) return;
+      turn(false);
+      if (gain && v > before && el.classList.contains('is-live')) {
+        gain.textContent = '+' + (v - before);
+        gain.classList.remove('is-on');
+        void gain.offsetWidth;
+        gain.classList.add('is-on');
+      }
+    };
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', full(c.value));
+    build(c.value);
+    turn(!reduced);
+    document.fonts?.ready.then(fit);
+    if (!reduced)
+      enter(el, () => {
+        c.seen = true;
+        roll();
+      });
+    el.closest('dt').addEventListener('pointerenter', () => {
+      if (!c.seen || reduced) return;
+      snap(() => turn(true));
+      roll();
+    });
+    return c;
+  };
+
+  const counters = $$('[data-star]').map((el) => (el.closest('.about__facts') ? odometer(el) : ticker(el)));
   const direct = async (repo) => {
-    const r = await fetch(`https://api.github.com/repos/${repo}`, {
+    const r = await fetch('https://api.github.com/repos/' + repo, {
       headers: { Accept: 'application/vnd.github+json' },
       signal: AbortSignal.timeout(6000),
     });
     if (!r.ok) throw new Error(String(r.status));
     return (await r.json()).stargazers_count;
   };
-  (async () => {
+  let asked = 0;
+  let times = 0;
+  const refresh = async () => {
+    asked = Date.now();
     let data = null;
     try {
-      const r = await fetch('/api/stars', { signal: AbortSignal.timeout(5000) });
+      const r = await fetch('/api/stars', { signal: AbortSignal.timeout(8000) });
       if (r.ok && r.headers.get('content-type')?.includes('json')) data = await r.json();
     } catch {}
-    if (!data) {
+    // the browser's own allowance at GitHub is small: spend it once, not every minute
+    if (!data && times++ === 0) {
       const [go, tui] = await Promise.allSettled([direct('ccch1mneyyy/dsh-go'), direct('ccch1mneyyy/dsh-TUI')]);
       data = { go: go.value ?? null, tui: tui.value ?? null };
     }
-    for (const [k, c] of Object.entries(counters)) if (Number.isInteger(data[k])) c.to(data[k], 1.2);
-  })();
+    let any = false;
+    for (const c of counters) {
+      if (!Number.isInteger(data?.[c.key])) continue;
+      any = true;
+      saved[c.key] = data[c.key];
+      c.to(data[c.key]);
+    }
+    if (!any) return;
+    facts.classList.add('is-live');
+    try {
+      localStorage.setItem('stars', JSON.stringify(saved));
+    } catch {}
+  };
+  refresh();
+  setInterval(() => document.visibilityState === 'visible' && refresh(), 60_000);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && Date.now() - asked > 45_000 && refresh());
+
+  // how long each has been out, counted in Shanghai's days
+  const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+  $$('[data-days-since]').forEach((el) => (el.textContent = Math.round((Date.parse(today) - Date.parse(el.dataset.daysSince)) / 86_400_000)));
 }
 
 /* ── footer signature, written again as the page ends ──────── */
