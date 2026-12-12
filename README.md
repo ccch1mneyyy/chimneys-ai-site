@@ -9,6 +9,19 @@ npm run dev      # 本地预览
 npm run build    # 产物在 dist/
 ```
 
+## 许可
+
+源码公开，但不是随便用：**可以学、可以改着做自己的主页，不能商用，用了要署名。** 完整条款在 [LICENSE](LICENSE)。
+
+- **代码、版式、动效、手画的图**：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)。
+  非商业用途可以复制和修改；改出来的东西要用同样的许可公开。
+- **署名怎么写**：用它搭的网站，要在访客看得到的地方（页脚或者「关于本站」）写明基于 chimney 的
+  [chimneys-ai-site](https://github.com/ccch1mneyyy/chimneys-ai-site) 修改，并附上许可链接；仓库里保留 `LICENSE` 文件。
+- **商用**（给客户做站、当付费模板卖、放进产品或公司页面）要先拿到书面同意，从 chimneys.ai 上的联系方式或者提 issue 找我。
+- **不在许可范围内、不能拿去用的**：照片和由照片画出来的图、名片图、签名和由签名做的图标、站上的文字、
+  群二维码，以及 DSH Go / DSH-TUI 的名称、标志、截图、吉祥物和像素素材。用这个仓库起步的话，请全部换成自己的。
+- 字体（朱雀仿宋、思源宋体、Baskervville、Cormorant Garamond、JetBrains Mono）是 SIL OFL 1.1，GSAP 和 Lenis 各按自己的许可。
+
 ## 部署
 
 Cloudflare Pages 项目 `chimneys-ai`（foxmail 账户），绑定 `chimneys.ai` 和 `www.chimneys.ai`。
@@ -39,12 +52,18 @@ npx wrangler pages deploy dist --project-name chimneys-ai --branch main
 
 ## Star 数
 
-`/api/stars`（`functions/api/stars.js`）在 Cloudflare 边缘向 GitHub API 取两个仓库的 Star 数，缓存十分钟；
-GitHub 不应答时改问 ungh.cc，再不行就用上一次的数字。页面拿不到这个接口时（比如本地开发）
-由浏览器直接问 api.github.com，仍然失败就显示 `index.html` 里 `data-fallback` 的数。
+`/api/stars`（`functions/api/stars.js`）在 Cloudflare 边缘取两个仓库的 Star 数，每个节点缓存两分钟。
+Pages 的出口 IP 是共用的，GitHub API 的匿名额度基本总是被别人用完（429），所以实际的数字来自第二步：
 
-Pages 的出口 IP 是共用的，匿名额度常被别人用完。给项目加一个密钥 `GITHUB_TOKEN`
-（任意令牌，不需要任何权限）就不会再碰到这个限制。
+1. GitHub API（配了密钥 `GITHUB_TOKEN` 才靠得住，任意令牌、不需要任何权限）
+2. 仓库网页里内嵌的 `"stargazerCount"`，精确、不受上面的额度限制
+3. ungh.cc，会落后几个小时
+4. GitHub 主页仓库的 `data/stats.json`，一天更新几次
+
+都失败就继续用上一次的数字。页面每分钟问一次这个接口；拿不到时（比如本地开发）由浏览器直接问一次
+api.github.com，仍然失败就显示上次存在浏览器里的数，或者 `index.html` 里 `data-fallback` 的数。
+
+「关于」一段的数字写全、逐位滚动；按钮里的用 `47.6k` 这种短写法。
 
 ## 调试用的地址参数
 
@@ -86,6 +105,5 @@ Pages 的出口 IP 是共用的，匿名额度常被别人用完。给项目加�
   默认透明底、输出到 `public/shots/`；`--only sakura --bg light|dark --round --lang en --out <目录>` 出带底色的版本，
   dsh-TUI README「主题」一节的四张图就是这样出的
 - 站点图标和分享图：`node tools/icon.mjs && node tools/render-meta.mjs`（图标是签名的前 11 笔，分享图的版式在 `tools/og.html`）
-- Star 数（`functions/api/stars.js`）依次问 GitHub、ungh.cc、GitHub 主页仓库的 `data/stats.json`；
-  主页仓库的首屏和页脚反过来链到本站（它的 `data/config.json` 里的 `site`）
+- Star 数的来源见上面「Star 数」一节；主页仓库的首屏和页脚反过来链到本站（它的 `data/config.json` 里的 `site`）
 - 鲸娘的动画是 dsh-TUI 仓库 `assets/whaleGirl` 的逐帧图合成的精灵图（`public/pets/`）
