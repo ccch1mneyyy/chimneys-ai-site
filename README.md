@@ -3,6 +3,8 @@
 chimney 的个人主页，线上地址 <https://chimneys.ai>。单页静态站：Vite + GSAP（ScrollTrigger）+ Lenis，没有框架；
 另有一个 Cloudflare Pages Function 提供 Star 数。
 
+> **用了这个网站，或者拿它做了参考，请在你的页面底部标一下 chimney 或这个仓库的链接。** 不能商用。详见下面的「许可」。
+
 ```sh
 npm install
 npm run dev      # 本地预览
@@ -15,8 +17,10 @@ npm run build    # 产物在 dist/
 
 - **代码、版式、动效、手画的图**：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)。
   非商业用途可以复制和修改；改出来的东西要用同样的许可公开。
-- **署名怎么写**：用它搭的网站，要在访客看得到的地方（页脚或者「关于本站」）写明基于 chimney 的
-  [chimneys-ai-site](https://github.com/ccch1mneyyy/chimneys-ai-site) 修改，并附上许可链接；仓库里保留 `LICENSE` 文件。
+- **署名怎么写**：在你的网站底部、访客看得到的地方写一行，标上 chimney 的名字或者这个仓库的链接（两样都写更好），比如
+  「参考自 chimney 的 [chimneys.ai](https://github.com/ccch1mneyyy/chimneys-ai-site)」。有这一行就算署名了；仓库里另外保留 `LICENSE` 文件。
+- **哪些情况要标**：整站拿去改、只搬了其中一段、照着代码或版式动效用别的框架重写，都要标。
+  只是看了当参考、一行没抄的，许可管不到，但同样请你在页面底部标一下。
 - **商用**（给客户做站、当付费模板卖、放进产品或公司页面）要先拿到书面同意，从 chimneys.ai 上的联系方式或者提 issue 找我。
 - **不在许可范围内、不能拿去用的**：照片和由照片画出来的图、名片图、签名和由签名做的图标、站上的文字、
   群二维码，以及 DSH Go / DSH-TUI 的名称、标志、截图、吉祥物和像素素材。用这个仓库起步的话，请全部换成自己的。

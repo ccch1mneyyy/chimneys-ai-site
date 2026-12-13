@@ -14,12 +14,21 @@ International Public License (CC BY-NC-SA 4.0), whose full text follows this
 notice. In short, and without replacing that text:
 
   - You may copy and adapt it for non-commercial purposes.
-  - You must give credit. For a website built from this one, that means a
-    line a visitor can see (the footer or a colophon page will do) naming
-    "chimney" and linking to
-    https://github.com/ccch1mneyyy/chimneys-ai-site, saying that changes
-    were made, together with a link to this license. In a repository, keep
-    this file.
+  - You must give credit, at the bottom of the site, where a visitor can
+    see it. One line in the footer is enough, naming "chimney" or linking
+    to https://github.com/ccch1mneyyy/chimneys-ai-site (both is better),
+    for example:
+
+        Based on chimneys.ai by chimney
+        github.com/ccch1mneyyy/chimneys-ai-site
+
+    That line is accepted as the attribution this license asks for. In a
+    repository, also keep this file.
+  - This holds whether you took the whole site, one section, or rewrote it
+    in another framework while following its code, layout or motion. If you
+    only took it as a reference and copied nothing, the license cannot
+    oblige you, but the same line in your footer is asked of you all the
+    same.
   - What you build from it must be shared under the same license.
   - Commercial use (a client's site, a paid template, a product or a
     company page, anything sold) needs written permission first. Ask through
