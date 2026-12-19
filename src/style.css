@@ -3,7 +3,7 @@
    original Baskerville cuts. Monospace appears only inside the terminal and in code. */
 @font-face {
   font-family: 'Han Web';
-  src: url('/fonts/zhuque-fangsong.woff2?v=51d68f26') format('woff2');
+  src: url('/fonts/zhuque-fangsong.woff2?v=a55520e5') format('woff2');
   font-weight: 300 700;
   font-display: swap;
 }
@@ -2688,11 +2688,14 @@ figure > figcaption.mono {
   gap: 8px;
 }
 .reel__nav button {
+  display: grid;
+  place-items: center;
   width: 42px;
   height: 42px;
   border-radius: 50%;
   font-family: 'Mono Web', monospace;
   font-size: 15px;
+  line-height: 1;
   box-shadow: inset 0 0 0 1px rgb(var(--fg) / 0.28);
   transition: background-color 300ms ease, color 300ms ease, scale 160ms var(--ease-out);
 }
